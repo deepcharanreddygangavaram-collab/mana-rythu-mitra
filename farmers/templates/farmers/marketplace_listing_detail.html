@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Crop Listing #{{ listing.id }} ({{ listing.crop_name }})</title>
+    <!-- Leaflet Interactive Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 680px;
+        }
+
+        /* Top Navigation Bar */
+        .top-nav-bar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-small-link {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .btn-small-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Main Card */
+        .detail-card {
+            background: #ffffff;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #ddecde;
+            box-shadow: 0 4px 18px rgba(36, 115, 59, 0.08);
+            margin-bottom: 20px;
+        }
+
+        .listing-media-box {
+            width: 100%;
+            height: 240px;
+            background: #f1f8f2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            position: relative;
+            border-bottom: 1px solid #eef5ee;
+        }
+
+        .listing-media-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .detail-body {
+            padding: 24px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .title-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        h1.crop-title {
+            color: #1e6332;
+            font-size: 1.6rem;
+            font-weight: 800;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-active {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .badge-sold {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        /* Price Banner */
+        .price-overview-banner {
+            background: #f7fbf8;
+            border: 1.5px solid #d0ebd4;
+            border-radius: 14px;
+            padding: 16px 18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .price-overview-banner {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .price-box-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .price-label {
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .asking-price-text {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #1e6332;
+        }
+
+        .highest-offer-text {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #b45309;
+        }
+
+        /* Specifications Grid */
+        .specs-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            background: #fdfdfd;
+            border: 1px solid #f0f5f0;
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .specs-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .spec-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .spec-label {
+            font-size: 0.78rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .spec-val {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-top: 2px;
+        }
+
+        /* Pickup Location Card */
+        .pickup-location-card {
+            background: #f8fdf9;
+            border: 1.5px solid #d4ecda;
+            border-radius: 14px;
+            padding: 16px;
+        }
+
+        .distance-badge-pill {
+            display: inline-flex;
+            align-items: center;
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* Offer Submission Box */
+        .offer-submission-card {
+            background: #ffffff;
+            border: 2px solid #bbf7d0;
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.08);
+        }
+
+        .offer-header {
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #edf5ee;
+        }
+
+        .offer-header h2 {
+            color: #1e6332;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .offer-header p {
+            color: #55755e;
+            font-size: 0.85rem;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #b91c1c;
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 0.88rem;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #1e6332;
+            margin-bottom: 4px;
+        }
+
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+            background: #fafdfa;
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.15);
+            background: #ffffff;
+        }
+
+        .total-estimate-row {
+            background: #eef7f0;
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            color: #1e6332;
+            font-size: 0.95rem;
+            border: 1px solid #cce5d1;
+        }
+
+        .btn-submit-offer {
+            width: 100%;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            padding: 13px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(36, 115, 59, 0.25);
+            transition: background 0.2s;
+        }
+
+        .btn-submit-offer:hover {
+            background: #1b5e2f;
+        }
+
+        /* Banner notices */
+        .notice-banner {
+            padding: 14px 16px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .notice-owner {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+        }
+
+        .notice-guest {
+            background: #fffbeb;
+            border: 1px solid #fef3c7;
+            color: #92400e;
+        }
+
+        .btn-action-link {
+            display: inline-block;
+            margin-top: 8px;
+            font-weight: 700;
+            color: #1e6332;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Top Navigation -->
+        <div class="top-nav-bar">
+            <a href="{% url 'marketplace_browse' %}" class="btn-small-link">← మార్కెట్‌ప్లేస్‌కు తిరిగి వెళ్ళండి (Back to Marketplace)</a>
+            {% if buyer %}
+                <a href="{% url 'buyer_profile' %}" class="btn-small-link">📍 నా లొకేషన్ (My Location)</a>
+                <a href="{% url 'buyer_my_offers' %}" class="btn-small-link">నా ఆఫర్లు (My Offers)</a>
+            {% elif farmer %}
+                <a href="{% url 'farmer_profile' %}" class="btn-small-link">📍 నా లొకేషన్ (My Location)</a>
+                <a href="{% url 'farmer_my_listings' %}" class="btn-small-link">నా లిస్టింగులు (My Listings)</a>
+            {% endif %}
+        </div>
+
+        {% if error %}
+            <div class="alert-error">
+                ⚠️ {{ error }}
+            </div>
+        {% endif %}
+
+        <!-- Listing Detail Card -->
+        <div class="detail-card">
+            <div class="listing-media-box">
+                {% if listing.crop_photo %}
+                    <img src="{{ listing.crop_photo.url }}" alt="{{ listing.crop_name }}">
+                {% else %}
+                    🌾
+                {% endif %}
+            </div>
+
+            <div class="detail-body">
+                <div class="title-header-row">
+                    <div>
+                        <h1 class="crop-title">{{ listing.crop_name }}</h1>
+                        <span style="font-size: 0.85rem; color: #64748b;">లిస్టింగ్ #{{ listing.id }} • {{ listing.created_at|date:"d M Y" }}</span>
+                    </div>
+                    <span class="status-badge {% if listing.status == 'Active' %}badge-active{% else %}badge-sold{% endif %}">
+                        {{ listing.status }}
+                    </span>
+                </div>
+
+                <!-- Price Overview Banner -->
+                <div class="price-overview-banner">
+                    <div class="price-box-item">
+                        <span class="price-label">రైతు ఆశిస్తున్న ధర (Farmer Asking Price)</span>
+                        <span class="asking-price-text">₹{{ listing.expected_price_per_unit }} <span style="font-size: 0.85rem; font-weight: 500;">/ {{ listing.quantity_unit }}</span></span>
+                    </div>
+
+                    <div class="price-box-item">
+                        <span class="price-label">ప్రస్తుత అత్యధిక ఆఫర్ (Highest Current Offer)</span>
+                        {% if listing.highest_offer %}
+                            <span class="highest-offer-text">₹{{ listing.highest_offer.offered_price_per_unit }} <span style="font-size: 0.85rem; font-weight: 500;">/ {{ listing.quantity_unit }}</span></span>
+                        {% else %}
+                            <span style="font-size: 1rem; font-weight: 600; color: #64748b; margin-top: 4px;">ఇంకా ఆఫర్లు లేవు (No offers yet)</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Specifications Grid -->
+                <div class="specs-grid">
+                    <div class="spec-item">
+                        <span class="spec-label">లభ్యత పరిమాణం (Stock Available)</span>
+                        <span class="spec-val">{{ listing.quantity }} {{ listing.quantity_unit }}</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">నాణ్యత / గ్రేడ్ (Quality Grade)</span>
+                        <span class="spec-val">{{ listing.quality_grade|default:'Standard / Fair Average Quality' }}</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">ప్రదేశం (Location Mandi / Village)</span>
+                        <span class="spec-val">{{ listing.market_location }}, {{ listing.district }}, {{ listing.state }}</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">అందుబాటు తేదీ (Availability Date)</span>
+                        <span class="spec-val">{{ listing.harvest_date|date:"d M Y"|default:'తక్షణ లభ్యత (Ready for Pickup)' }}</span>
+                    </div>
+                </div>
+
+                <!-- Pickup Location & Map Section -->
+                <div class="pickup-location-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                        <h3 style="font-size: 1rem; color: #1e6332; font-weight: 800; display: flex; align-items: center; gap: 6px;">
+                            📍 పంట సేకరణ ప్రదేశం (Pickup Location & Distance)
+                        </h3>
+                        {% if user_distance_km %}
+                            <span class="distance-badge-pill">
+                                🚗 మీ నుండి ~{{ user_distance_km }} km (Approx. {{ user_distance_km }} km away)
+                            </span>
+                        {% elif buyer and not user_has_location %}
+                            <a href="{% url 'buyer_profile' %}" style="font-size: 0.78rem; color: #24733b; text-decoration: underline; font-weight: 700;">
+                                📍 మీ లొకేషన్ సెట్ చేయండి (Set your location) &rarr;
+                            </a>
+                        {% endif %}
+                    </div>
+
+                    <div style="background: #ffffff; border: 1px solid #ddecde; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
+                        <div style="font-size: 0.88rem; color: #334155; margin-bottom: 6px;">
+                            <strong>ప్రాంతం / మండీ (General Area):</strong> {{ listing.general_location }}
+                        </div>
+                        {% if is_authorized_for_precise %}
+                            <div style="font-size: 0.88rem; color: #166534; font-weight: 700; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #bbf7d0;">
+                                🔓 <strong>ఖచ్చితమైన చిరునామా (Precise Pickup Address):</strong><br>
+                                <span style="font-weight: 500; color: #1f2937;">{{ listing.effective_address }} {% if listing.pincode %}- PIN: {{ listing.pincode }}{% endif %}</span>
+                            </div>
+                            <div style="font-size: 0.76rem; color: #15803d; margin-top: 4px;">
+                                ✅ మీరు అధీకృతులు (Authorized view: Listing owner or accepted deal buyer).
+                            </div>
+                        {% else %}
+                            <div style="font-size: 0.8rem; color: #78350f; background: #fefce8; border: 1px solid #fef08a; padding: 8px 10px; border-radius: 8px; margin-top: 8px; line-height: 1.4;">
+                                🛡️ <strong>రైతు భద్రత & గోప్యత (Farmer Privacy Protection):</strong><br>
+                                ఖచ్చితమైన ఇంటి / తోట చిరునామా సాధారణ పబ్లిక్ నుండి దాచబడింది. మీ ఆఫర్‌ను రైతు ఆమోదించిన తర్వాత పూర్తి ఖచ్చితమైన చిరునామా స్వయంచాలకంగా బహిర్గతం చేయబడుతుంది.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {% if listing_coords %}
+                        <div id="listing-map" style="width: 100%; height: 220px; border-radius: 12px; border: 1.5px solid #c9e4cd; z-index: 1;"></div>
+                        <div style="font-size: 0.75rem; color: #64748b; margin-top: 6px; text-align: right;">
+                            {% if is_authorized_for_precise %}
+                                📍 ఖచ్చితమైన పికప్ పాయింట్ మార్కర్ (Exact pickup pin)
+                            {% else %}
+                                ⭕ సుమారు సేకరణ పరిధి (~1.2 km approximate radius)
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div style="padding: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.82rem; color: #64748b; text-align: center;">
+                            📍 మ్యాప్ కోఆర్డినేట్స్ ఇంకా నమోదు కాలేదు. లొకేషన్: {{ listing.general_location }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Offer Submission Section -->
+        {% if is_owner %}
+            <div class="notice-banner notice-owner">
+                👨‍🌾 <strong>ఇది మీ పంట లిస్టింగ్ (This is your listing).</strong>
+                <p style="margin-top: 4px;">మీ స్వంత లిస్టింగ్‌పై ఆఫర్ చేయలేరు. కొనుగోలుదారులు సమర్పించిన ఆఫర్లను చూడటానికి:</p>
+                <a href="{% url 'farmer_best_offers_dashboard' %}" class="btn-action-link">
+                    💰 ఆఫర్లు పరిశీలించండి & ఆమోదించండి (View & Accept Offers) &rarr;
+                </a>
+            </div>
+
+        {% elif buyer %}
+            <!-- Authenticated Buyer Offer Form -->
+            <div class="offer-submission-card">
+                <div class="offer-header">
+                    <h2>Submit Price Offer (కొనుగోలు ఆఫర్ సమర్పించండి)</h2>
+                    <p>ఈ పంట కోసం మీరు చెల్లించదలచిన ధర మరియు కావలసిన పరిమాణం నమోదు చేయండి.</p>
+                </div>
+
+                {% if existing_offer %}
+                    <div style="background: #fef9c3; border: 1px solid #fde047; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.88rem; color: #854d0e;">
+                        ℹ️ మీరు ఇప్పటికే ఈ లిస్టింగ్‌కు <strong>₹{{ existing_offer.offered_price_per_unit }}/{{ listing.quantity_unit }}</strong> ఆఫర్ ఇచ్చారు (స్థితి: <strong>{{ existing_offer.status }}</strong>). క్రొత్త వివరాలు నమోదు చేస్తే మీ ఆఫర్ అప్‌డేట్ అవుతుంది.
+                    </div>
+                {% endif %}
+
+                <form method="POST" action="{% url 'submit_buyer_offer' listing.id %}">
+                    {% csrf_token %}
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="offered_price_per_unit">
+                                Offered Price in ₹ (ఆఫర్ ధర / {{ listing.quantity_unit }}) *
+                            </label>
+                            <input type="number" step="0.01" min="0.01" id="offered_price_per_unit" name="offered_price_per_unit" 
+                                   value="{{ existing_offer.offered_price_per_unit|default:listing.expected_price_per_unit }}" 
+                                   oninput="calculateTotalEstimate()" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="quantity_requested">
+                                Quantity Requested (పరిమాణం - గరిష్టం {{ listing.quantity }}) *
+                            </label>
+                            <input type="number" step="0.01" min="0.01" max="{{ listing.quantity }}" id="quantity_requested" name="quantity_requested" 
+                                   value="{{ existing_offer.quantity_requested|default:listing.quantity }}" 
+                                   oninput="calculateTotalEstimate()" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="message">
+                            Message to Farmer (సందేశం - ఐచ్ఛికం)
+                        </label>
+                        <textarea id="message" name="message" rows="2" 
+                                  placeholder="e.g., We arrange our own transport / Prompt cash payment upon pickup...">{{ existing_offer.message|default:'' }}</textarea>
+                    </div>
+
+                    <!-- Total Value Estimate Calculation -->
+                    <div class="total-estimate-row">
+                        <span>మొత్తం డీల్ విలువ (Total Estimated Value):</span>
+                        <span id="total-estimate-val">₹0</span>
+                    </div>
+
+                    <button type="submit" class="btn-submit-offer">
+                        📩 ఆఫర్ సమర్పించండి (Submit Buyer Offer) &rarr;
+                    </button>
+                </form>
+            </div>
+
+        {% else %}
+            <!-- Unauthenticated Visitor -->
+            <div class="notice-banner notice-guest">
+                🏢 <strong>కొనుగోలు ఆఫర్ సమర్పించడానికి లాగిన్ అవ్వండి:</strong>
+                <p style="margin-top: 4px;">ధర ఆఫర్ సమర్పించడానికి దయచేసి మీ కొనుగోలుదారు ఖాతాతో లాగిన్ అవ్వండి లేదా నమోదు చేసుకోండి.</p>
+                <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+                    <a href="{% url 'buyer_login' %}?next={{ request.path }}" style="background: #24733b; color: #fff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.88rem;">
+                        కొనుగోలుదారు లాగిన్ (Buyer Login)
+                    </a>
+                    <a href="{% url 'buyer_register' %}" style="background: #fff; color: #24733b; border: 1px solid #24733b; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.88rem;">
+                        కొత్త కొనుగోలుదారు నమోదు (Register)
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function calculateTotalEstimate() {
+            const price = parseFloat(document.getElementById('offered_price_per_unit').value) || 0;
+            const qty = parseFloat(document.getElementById('quantity_requested').value) || 0;
+            const total = price * qty;
+            document.getElementById('total-estimate-val').textContent = '₹' + total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        // Initialize calculation on load
+        if (document.getElementById('offered_price_per_unit')) {
+            calculateTotalEstimate();
+        }
+
+        {% if listing_coords %}
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                const lat = {{ listing_coords.0 }};
+                const lon = {{ listing_coords.1 }};
+                const isPrecise = {{ is_authorized_for_precise|yesno:"true,false" }};
+                
+                const map = L.map('listing-map', {
+                    scrollWheelZoom: false
+                }).setView([lat, lon], isPrecise ? 14 : 12);
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+
+                {% if is_authorized_for_precise %}
+                    L.marker([lat, lon]).addTo(map)
+                        .bindPopup("<b>{{ listing.crop_name }} సేకరణ స్థలం (Pickup Location)</b><br>{{ listing.effective_address|escapejs }}")
+                        .openPopup();
+                {% else %}
+                    // Approximate area display protecting farmer privacy
+                    L.circle([lat, lon], {
+                        color: '#15803d',
+                        fillColor: '#86efac',
+                        fillOpacity: 0.35,
+                        radius: 1200
+                    }).addTo(map)
+                      .bindPopup("<b>సుమారు సేకరణ ప్రాంతం (Approx. Pickup Area)</b><br>{{ listing.general_location|escapejs }}<br><small style='color:#666;'>ఖచ్చితమైన చిరునామా ఆఫర్ ఆమోదించబడిన తర్వాత అందుబాటులో ఉంటుంది.</small>")
+                      .openPopup();
+                {% endif %}
+            } catch (e) {
+                console.error("Map init error:", e);
+            }
+        });
+        {% endif %}
+    </script>
+</body>
+</html>

@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Buyer Registration (కొనుగోలుదారు నమోదు)</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+
+        .auth-card {
+            background: #ffffff;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 580px;
+            padding: 32px 26px;
+            box-shadow: 0 8px 24px rgba(36, 115, 59, 0.08);
+            border: 1px solid #ddecde;
+        }
+
+        /* Map Section (Instamart style) */
+        .map-section {
+            background: #fcfdfc;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 14px;
+            padding: 14px;
+            margin: 18px 0 16px;
+        }
+
+        .map-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .map-section-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #24733b;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-current-location {
+            background: #24733b;
+            color: white;
+            border: none;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(36, 115, 59, 0.2);
+        }
+
+        .btn-current-location:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 9px 34px 9px 12px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: white;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 2px rgba(36, 115, 59, 0.15);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6b7280;
+            pointer-events: none;
+        }
+
+        .search-results-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            z-index: 1000;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            margin-top: 4px;
+        }
+
+        .search-result-item {
+            padding: 9px 12px;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            line-height: 1.3;
+        }
+
+        .search-result-item:hover {
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        #buyer-reg-map {
+            width: 100%;
+            height: 260px;
+            border-radius: 10px;
+            border: 1px solid #c9e4cd;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .map-instructions {
+            font-size: 0.8rem;
+            color: #555;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .map-status-pill {
+            background: #eef7ee;
+            color: #1e6332;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.76rem;
+        }
+
+        .confirm-location-box {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .confirm-location-text {
+            font-size: 0.82rem;
+            color: #166534;
+            line-height: 1.35;
+        }
+
+        .btn-confirm-location {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-confirm-location:hover {
+            background: #15803d;
+        }
+
+        .brand-header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .brand-icon {
+            font-size: 2.4rem;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        h1.title {
+            color: #1e6332;
+            font-size: 1.55rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            color: #52735a;
+            font-size: 0.9rem;
+        }
+
+        .role-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-top: 6px;
+            border: 1px solid #bae6fd;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #b91c1c;
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 520px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #1e6332;
+            margin-bottom: 6px;
+        }
+
+        .label-hint {
+            font-weight: 400;
+            color: #64748b;
+            font-size: 0.78rem;
+        }
+
+        input[type="text"],
+        input[type="tel"],
+        input[type="password"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background: #fafdfa;
+            color: #1f2937;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.15);
+            background: #ffffff;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+
+        /* Mobile & OTP Input Container */
+        .mobile-input-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn-otp-action {
+            background: #eaf5eb;
+            color: #1e6332;
+            border: 1.5px solid #24733b;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+
+        .btn-otp-action:hover:not(:disabled) {
+            background: #24733b;
+            color: #ffffff;
+        }
+
+        .btn-otp-action:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            color: #94a3b8;
+        }
+
+        .btn-verify {
+            background: #24733b;
+            color: #ffffff;
+        }
+
+        .btn-verify:hover:not(:disabled) {
+            background: #1b5e2f;
+        }
+
+        /* OTP Verification Box */
+        .otp-verification-box {
+            display: none;
+            margin-top: 10px;
+            background: #f8faf8;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 12px;
+            padding: 14px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .otp-input-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .otp-status-message {
+            font-size: 0.82rem;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+
+        .dev-mode-badge {
+            display: none;
+            background: #e0f2fe;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .dev-mode-badge strong {
+            color: #0284c7;
+        }
+
+        .verify-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            margin-top: 6px;
+        }
+
+        .status-unverified {
+            background: #fffbeb;
+            color: #b45309;
+            border: 1px solid #fde68a;
+        }
+
+        .status-verified {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        /* Password with Show/Hide Eye Icon */
+        .password-field-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-field-wrapper input {
+            padding-right: 44px;
+        }
+
+        .btn-toggle-eye {
+            position: absolute;
+            right: 8px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            border-radius: 6px;
+            transition: color 0.2s;
+        }
+
+        .btn-toggle-eye:hover {
+            color: #1e6332;
+        }
+
+        .btn-toggle-eye:focus {
+            outline: 2px solid #24733b;
+            outline-offset: 2px;
+        }
+
+        .eye-svg {
+            width: 20px;
+            height: 20px;
+            display: block;
+        }
+
+        /* Password match message */
+        .password-match-hint {
+            font-size: 0.78rem;
+            margin-top: 4px;
+            display: none;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            padding: 13px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(36, 115, 59, 0.25);
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 8px;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            background: #1b5e2f;
+        }
+
+        .btn-submit:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-submit:active:not(:disabled) {
+            transform: scale(0.99);
+        }
+
+        .footer-links {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.88rem;
+            color: #64748b;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .footer-links a {
+            color: #24733b;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-card">
+        <div class="brand-header">
+            <span class="brand-icon">🤝</span>
+            <h1 class="title">Buyer Registration</h1>
+            <p class="subtitle">కొనుగోలుదారు / వ్యాపారి నమోదు</p>
+            <span class="role-badge">🏢 Business & Trader Portal</span>
+        </div>
+
+        {% if error %}
+            <div class="alert-error" id="server-error-banner">
+                ⚠️ {{ error }}
+                {% if already_registered %}
+                    <br><a href="{% url 'buyer_login' %}" style="color: #b91c1c; font-weight: 700; text-decoration: underline;">ఇక్కడ క్లిక్ చేసి లాగిన్ అవ్వండి / Click here to Login &rarr;</a>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'buyer_register' %}" id="buyer-register-form">
+            {% csrf_token %}
+
+            <!-- Business Name -->
+            <div class="form-group">
+                <label for="business_name">
+                    Business / Firm / Buyer Name (సంస్థ లేదా వ్యాపారి పేరు) *
+                </label>
+                <input type="text" id="business_name" name="business_name" 
+                       value="{{ form_data.business_name|default:'' }}" 
+                       placeholder="e.g., Sri Lakshmi Agro Traders / శ్రీ లక్ష్మి ఆగ్రో" required>
+            </div>
+
+            <!-- Contact Name -->
+            <div class="form-group">
+                <label for="contact_name">
+                    Contact Person (సంప్రదించవలసిన వ్యక్తి పేరు) *
+                </label>
+                <input type="text" id="contact_name" name="contact_name" 
+                       value="{{ form_data.contact_name|default:'' }}" 
+                       placeholder="Full name" required>
+            </div>
+
+            <!-- Mobile Number with Request OTP Button -->
+            <div class="form-group">
+                <label for="mobile">
+                    Mobile Number (మొబైల్ నంబర్ - OTP ధృవీకరణ అవసరం) *
+                </label>
+                <div class="mobile-input-group">
+                    <input type="tel" id="mobile" name="mobile" maxlength="10" 
+                           value="{{ form_data.mobile|default:'' }}" 
+                           placeholder="10-digit mobile number" required 
+                           oninput="onMobileNumberInput(this.value)">
+                    <button type="button" id="btn-request-otp" class="btn-otp-action" onclick="requestBuyerOtp()">
+                        Request OTP (OTP పొందండి)
+                    </button>
+                </div>
+
+                <!-- Verification Status Badge -->
+                <div id="mobile-verify-badge-container">
+                    <span id="mobile-verify-badge" class="verify-badge status-unverified">
+                        ⚠️ మొబైల్ నంబర్ ధృవీకరణ అవసరం (OTP Verification Required)
+                    </span>
+                </div>
+
+                <!-- Expandable OTP Verification Box -->
+                <div class="otp-verification-box" id="otp-verification-box">
+                    <!-- Development Mode Indicator Banner -->
+                    <div class="dev-mode-badge" id="dev-mode-badge">
+                        🛠️ <strong>డెవలప్‌మెంట్ మోడ్ (Development Mode):</strong><br>
+                        SMS ప్రొవైడర్ కాన్ఫిగర్ చేయబడలేదు. టెస్ట్ OTP: 
+                        <strong id="dev-otp-code" style="font-size: 1.15rem; color: #0369a1; letter-spacing: 2px;"></strong>
+                        <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">(ప్రొడక్షన్‌లో అధికారిక SMS గేట్‌వే ద్వారా మాత్రమే పంపబడుతుంది)</div>
+                    </div>
+
+                    <label for="otp_code" style="font-size: 0.8rem; margin-bottom: 4px;">
+                        Enter 6-digit OTP (మీ మొబైల్‌కు వచ్చిన 6 అంకెల OTP నమోదు చేయండి):
+                    </label>
+
+                    <div class="otp-input-row">
+                        <input type="text" id="otp_code" maxlength="6" 
+                               placeholder="e.g., 123456" 
+                               style="letter-spacing: 4px; font-weight: 700; text-align: center; max-width: 180px;">
+                        <button type="button" id="btn-verify-otp" class="btn-otp-action btn-verify" onclick="verifyBuyerOtp()">
+                            Verify OTP (ధృవీకరించండి)
+                        </button>
+                    </div>
+
+                    <!-- OTP Status / Feedback Message -->
+                    <div id="otp-feedback-msg" class="otp-status-message"></div>
+                </div>
+            </div>
+
+            <!-- Business Type -->
+            <div class="form-group">
+                <label for="business_type">
+                    Business Type (వ్యాపార రకం) *
+                </label>
+                <select id="business_type" name="business_type" required>
+                    {% for code, label in business_type_choices %}
+                        <option value="{{ code }}" {% if form_data.business_type == code %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Password with Show/Hide Eye Toggle -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="password">
+                        Password (పాస్‌వర్డ్) *
+                        <span class="label-hint">(min 6 chars)</span>
+                    </label>
+                    <div class="password-field-wrapper">
+                        <input type="password" id="password" name="password" 
+                               placeholder="Secure password" required 
+                               oninput="checkPasswordMatch()">
+                        <button type="button" class="btn-toggle-eye" id="toggle-password-btn" 
+                                aria-label="Show password" title="Show password"
+                                onclick="togglePasswordVisibility('password', this)">
+                            <!-- Eye Open SVG Icon (default) -->
+                            <svg class="eye-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Confirm Password with Independent Show/Hide Eye Toggle -->
+                <div class="form-group">
+                    <label for="confirm_password">
+                        Confirm Password (ధృవీకరించండి) *
+                    </label>
+                    <div class="password-field-wrapper">
+                        <input type="password" id="confirm_password" name="confirm_password" 
+                               placeholder="Re-enter password" required 
+                               oninput="checkPasswordMatch()">
+                        <button type="button" class="btn-toggle-eye" id="toggle-confirm-password-btn" 
+                                aria-label="Show confirm password" title="Show confirm password"
+                                onclick="togglePasswordVisibility('confirm_password', this)">
+                            <!-- Eye Open SVG Icon (default) -->
+                            <svg class="eye-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="password-match-hint" class="password-match-hint"></div>
+                </div>
+            </div>
+
+            <!-- Instamart-Style Interactive Map Picker for Buyer Location -->
+            <div class="map-section">
+                <div class="map-section-header">
+                    <div class="map-section-title">
+                        <span>📍</span>
+                        <span>దుకాణం, గోదాము లేదా సేకరణ కేంద్రం లొకేషన్ పిన్ చేయండి</span>
+                    </div>
+                    <button type="button" class="btn-current-location" id="btn-use-location" onclick="getUserCurrentLocation()">
+                        <span id="loc-icon">🎯</span>
+                        <span id="loc-btn-text">Use Current Location</span>
+                    </button>
+                </div>
+
+                <!-- Search Input for Warehouse / Shop / Mandi -->
+                <div class="search-wrapper">
+                    <input type="text" class="search-input" id="map-search-input"
+                           placeholder="మీ వ్యాపార చిరునామా, గోదాము లేదా మండీని వెతకండి (Search warehouse, shop)..."
+                           oninput="handlePlaceSearch(this.value)">
+                    <span class="search-icon">🔍</span>
+                    <div class="search-results-dropdown" id="search-dropdown"></div>
+                </div>
+
+                <!-- Leaflet Interactive Map -->
+                <div id="buyer-reg-map"></div>
+
+                <div class="map-instructions">
+                    <span>💡 పిన్‌ను మీ వ్యాపార స్థానానికి తరలించండి లేదా క్లిక్ చేయండి (Drag pin or click)</span>
+                    <span class="map-status-pill" id="map-status-text">Ready to Pin</span>
+                </div>
+
+                <!-- Confirm Location Box -->
+                <div class="confirm-location-box">
+                    <div class="confirm-location-text" id="confirm-preview-text">
+                        మ్యాప్‌లో వ్యాపార స్థానాన్ని ఎంచుకుని Confirm చేయండి
+                    </div>
+                    <button type="button" class="btn-confirm-location" id="btn-confirm-pin" onclick="confirmPinnedLocation()">
+                        ✅ Confirm Location
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hidden Coordinates -->
+            <input type="hidden" id="input-latitude" name="latitude" value="{{ form_data.latitude|default:'' }}">
+            <input type="hidden" id="input-longitude" name="longitude" value="{{ form_data.longitude|default:'' }}">
+
+            <!-- Location Fields -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="state">State (రాష్ట్రం) *</label>
+                    <input type="text" id="state" name="state" 
+                           value="{{ form_data.state|default:'Andhra Pradesh' }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="district">District (జిల్లా) *</label>
+                    <input type="text" id="district" name="district" 
+                           value="{{ form_data.district|default:'' }}" 
+                           placeholder="e.g., Guntur / Krishna" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="village_or_town">Village / Town / Market Mandi (పట్టణం / మార్కెట్ ప్రదేశం) *</label>
+                    <input type="text" id="village_or_town" name="village_or_town" 
+                           value="{{ form_data.village_or_town|default:'' }}" 
+                           placeholder="e.g., Guntur Yard / Vijayawada" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="pincode">PIN Code (పిన్ కోడ్ - ఐచ్ఛికం)</label>
+                    <input type="text" id="pincode" name="pincode" 
+                           value="{{ form_data.pincode|default:'' }}" 
+                           placeholder="e.g., 522001">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="business_address">
+                    Business Address (చిరునామా - ఐచ్ఛికం)
+                    <span class="label-hint">(Optional)</span>
+                </label>
+                <textarea id="business_address" name="business_address" 
+                          placeholder="Shop / Yard number, street, landmark...">{{ form_data.business_address|default:'' }}</textarea>
+            </div>
+
+            <!-- Submit Button (Requires verified mobile) -->
+            <button type="submit" class="btn-submit" id="btn-submit-register">
+                నమోదు పూర్తి చేయండి (Register as Buyer) &rarr;
+            </button>
+        </form>
+
+        <div class="footer-links">
+            <div>
+                ఇప్పటికే కొనుగోలుదారు ఖాతా ఉందా? 
+                <a href="{% url 'buyer_login' %}">లాగిన్ అవ్వండి (Buyer Login)</a>
+            </div>
+            <div>
+                మీరు రైతా? 
+                <a href="{% url 'login_farmer' %}">రైతు పోర్టల్‌కు వెళ్ళండి (Farmer Login)</a>
+            </div>
+            <div>
+                <a href="{% url 'marketplace_browse' %}">మార్కెట్‌ప్లేస్‌ను బ్రౌజ్ చేయండి (Browse Marketplace)</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- CSRF Token for Fetch AJAX -->
+    <script>
+        const CSRF_TOKEN = "{{ csrf_token }}";
+
+        let verifiedMobileNumber = null;
+        let cooldownInterval = null;
+
+        // ---------------------------------------------------------------------
+        // 1. Password Visibility Toggle Function
+        // ---------------------------------------------------------------------
+        const EYE_OPEN_SVG = `
+            <svg class="eye-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+            </svg>`;
+
+        const EYE_OFF_SVG = `
+            <svg class="eye-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>`;
+
+        function togglePasswordVisibility(inputId, buttonEl) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+
+            const fieldName = inputId === 'password' ? 'password' : 'confirm password';
+            const newLabel = isPassword ? `Hide ${fieldName}` : `Show ${fieldName}`;
+
+            buttonEl.setAttribute('aria-label', newLabel);
+            buttonEl.setAttribute('title', newLabel);
+            buttonEl.innerHTML = isPassword ? EYE_OFF_SVG : EYE_OPEN_SVG;
+        }
+
+        function checkPasswordMatch() {
+            const p1 = document.getElementById('password').value;
+            const p2 = document.getElementById('confirm_password').value;
+            const hint = document.getElementById('password-match-hint');
+
+            if (!p2) {
+                hint.style.display = 'none';
+                return;
+            }
+
+            hint.style.display = 'block';
+            if (p1 === p2) {
+                hint.style.color = '#15803d';
+                hint.textContent = '✓ పాస్‌వర్డ్‌లు సరిపోలాయి (Passwords match)';
+            } else {
+                hint.style.color = '#b91c1c';
+                hint.textContent = '✗ పాస్‌వర్డ్‌లు సరిపోలడం లేదు (Passwords do not match)';
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. Mobile Number Change & Invalidation Handler
+        // ---------------------------------------------------------------------
+        function onMobileNumberInput(currentVal) {
+            const badge = document.getElementById('mobile-verify-badge');
+            const cleanVal = currentVal.trim();
+
+            if (verifiedMobileNumber && cleanVal !== verifiedMobileNumber) {
+                // Verified number changed - invalidate
+                verifiedMobileNumber = null;
+                badge.className = 'verify-badge status-unverified';
+                badge.textContent = '⚠️ మొబైల్ నంబర్ మార్చబడింది. దయచేసి మళ్లీ ధృవీకరించండి (Number changed. Re-verification required)';
+                document.getElementById('otp-verification-box').style.display = 'none';
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. Request OTP Handler
+        // ---------------------------------------------------------------------
+        async function requestBuyerOtp() {
+            const mobileInput = document.getElementById('mobile');
+            const mobile = mobileInput.value.trim();
+            const btnRequest = document.getElementById('btn-request-otp');
+            const feedback = document.getElementById('otp-feedback-msg');
+            const devBadge = document.getElementById('dev-mode-badge');
+            const devCode = document.getElementById('dev-otp-code');
+            const otpBox = document.getElementById('otp-verification-box');
+
+            if (!/^\d{10}$/.test(mobile)) {
+                alert('దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి / Please enter a valid 10-digit mobile number.');
+                mobileInput.focus();
+                return;
+            }
+
+            btnRequest.disabled = true;
+            btnRequest.textContent = 'పంపుతోంది... (Sending...)';
+            feedback.style.color = '#64748b';
+            feedback.textContent = 'OTP రూపొందించబడుతోంది...';
+
+            try {
+                const formData = new FormData();
+                formData.append('mobile', mobile);
+
+                const response = await fetch("{% url 'buyer_request_otp' %}", {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': CSRF_TOKEN },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    otpBox.style.display = 'block';
+                    feedback.style.color = '#15803d';
+                    feedback.textContent = `✓ ${data.message}`;
+
+                    if (data.is_development_mode && data.dev_otp) {
+                        devBadge.style.display = 'block';
+                        devCode.textContent = data.dev_otp;
+                    } else {
+                        devBadge.style.display = 'none';
+                    }
+
+                    startOtpCooldown(data.cooldown || 60);
+                    document.getElementById('otp_code').focus();
+                } else {
+                    feedback.style.color = '#b91c1c';
+                    feedback.textContent = `⚠️ ${data.message}`;
+                    btnRequest.disabled = false;
+                    btnRequest.textContent = 'Request OTP (OTP పొందండి)';
+                }
+            } catch (err) {
+                feedback.style.color = '#b91c1c';
+                feedback.textContent = 'సర్వర్ కమ్యూనికేషన్ లోపం. దయచేసి మళ్ళీ ప్రయత్నించండి / Connection error. Please try again.';
+                btnRequest.disabled = false;
+                btnRequest.textContent = 'Request OTP (OTP పొందండి)';
+            }
+        }
+
+        function startOtpCooldown(seconds) {
+            const btnRequest = document.getElementById('btn-request-otp');
+            let remaining = seconds;
+            btnRequest.disabled = true;
+
+            clearInterval(cooldownInterval);
+            cooldownInterval = setInterval(() => {
+                remaining--;
+                if (remaining > 0) {
+                    btnRequest.textContent = `మరల పంపండి (${remaining}s)`;
+                } else {
+                    clearInterval(cooldownInterval);
+                    btnRequest.disabled = false;
+                    btnRequest.textContent = 'మరల OTP కోరండి (Resend OTP)';
+                }
+            }, 1000);
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. Verify OTP Handler
+        // ---------------------------------------------------------------------
+        async function verifyBuyerOtp() {
+            const mobile = document.getElementById('mobile').value.trim();
+            const otpCode = document.getElementById('otp_code').value.trim();
+            const feedback = document.getElementById('otp-feedback-msg');
+            const btnVerify = document.getElementById('btn-verify-otp');
+            const badge = document.getElementById('mobile-verify-badge');
+
+            if (!/^\d{6}$/.test(otpCode)) {
+                feedback.style.color = '#b91c1c';
+                feedback.textContent = 'దయచేసి 6 అంకెల సరైన OTP నమోదు చేయండి / Please enter a valid 6-digit OTP.';
+                return;
+            }
+
+            btnVerify.disabled = true;
+            btnVerify.textContent = 'ధృవీకరిస్తోంది...';
+
+            try {
+                const formData = new FormData();
+                formData.append('mobile', mobile);
+                formData.append('otp', otpCode);
+
+                const response = await fetch("{% url 'buyer_verify_otp' %}", {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': CSRF_TOKEN },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    verifiedMobileNumber = mobile;
+                    feedback.style.color = '#15803d';
+                    feedback.textContent = `✓ ${data.message}`;
+
+                    badge.className = 'verify-badge status-verified';
+                    badge.textContent = `✅ మొబైల్ నంబర్ (+91 ${mobile}) ధృవీకరించబడింది (Verified)`;
+
+                    // Hide test OTP badge and disable further edits to verified mobile unless intentionally changed
+                    document.getElementById('dev-mode-badge').style.display = 'none';
+                    btnVerify.textContent = 'ధృవీకరించబడింది ✓';
+                } else {
+                    feedback.style.color = '#b91c1c';
+                    feedback.textContent = `⚠️ ${data.message}`;
+                    btnVerify.disabled = false;
+                    btnVerify.textContent = 'Verify OTP (ధృవీకరించండి)';
+                }
+            } catch (err) {
+                feedback.style.color = '#b91c1c';
+                feedback.textContent = 'ధృవీకరణ లోపం. దయచేసి మళ్ళీ ప్రయత్నించండి / Verification failed. Please try again.';
+                btnVerify.disabled = false;
+                btnVerify.textContent = 'Verify OTP (ధృవీకరించండి)';
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. Form Submit Validation
+        // ---------------------------------------------------------------------
+        document.getElementById('buyer-register-form').addEventListener('submit', function(e) {
+            const mobile = document.getElementById('mobile').value.trim();
+
+            if (!verifiedMobileNumber || verifiedMobileNumber !== mobile) {
+                e.preventDefault();
+                alert('దయచేసి నమోదు పూర్తి చేయడానికి మీ మొబైల్ నంబర్‌ను OTP ద్వారా ధృవీకరించండి / Please verify your mobile number with OTP before submitting registration.');
+                document.getElementById('mobile').focus();
+                return false;
+            }
+
+            const p1 = document.getElementById('password').value;
+            const p2 = document.getElementById('confirm_password').value;
+            if (p1 !== p2) {
+                e.preventDefault();
+                alert('పాస్‌వర్డ్‌లు సరిపోలడం లేదు / Passwords do not match.');
+                document.getElementById('confirm_password').focus();
+                return false;
+            }
+        });
+    </script>
+
+    <!-- Leaflet Map Integration Script for Buyer Registration -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let initLat = parseFloat("{{ form_data.latitude|default:'' }}");
+        let initLon = parseFloat("{{ form_data.longitude|default:'' }}");
+
+        let defaultLat = (!isNaN(initLat) && initLat !== 0) ? initLat : 16.3067;
+        let defaultLon = (!isNaN(initLon) && initLon !== 0) ? initLon : 80.4365;
+        let hasSaved = (!isNaN(initLat) && !isNaN(initLon) && initLat !== 0);
+
+        const buyerMap = L.map('buyer-reg-map').setView([defaultLat, defaultLon], hasSaved ? 14 : 9);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(buyerMap);
+
+        const pinIcon = L.icon({
+            iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+            shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+
+        let marker = L.marker([defaultLat, defaultLon], {
+            draggable: true,
+            icon: pinIcon
+        }).addTo(buyerMap);
+
+        marker.on('dragend', function() {
+            const pos = marker.getLatLng();
+            fetchReverseGeocode(pos.lat, pos.lng);
+        });
+
+        buyerMap.on('click', function(e) {
+            marker.setLatLng(e.latlng);
+            fetchReverseGeocode(e.latlng.lat, e.latlng.lng);
+        });
+
+        function fetchReverseGeocode(lat, lon) {
+            document.getElementById('map-status-text').innerText = "Fetching address...";
+            
+            fetch(`/api/reverse-geocode/?lat=${lat}&lon=${lon}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('map-status-text').innerText = `Pinned: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                        
+                        let previewStr = `<strong>గుర్తించబడిన స్థానం:</strong> ${data.village || ''} ${data.district ? ', ' + data.district : ''} ${data.state ? ', ' + data.state : ''} (PIN: ${data.pincode || 'N/A'})`;
+                        document.getElementById('confirm-preview-text').innerHTML = previewStr;
+                        
+                        window.pendingLocation = {
+                            lat: lat,
+                            lon: lon,
+                            state: data.state,
+                            district: data.district,
+                            village: data.village,
+                            pincode: data.pincode,
+                            address: data.address
+                        };
+
+                        marker.bindPopup(`<b>Business Location:</b><br>${data.village || ''}, ${data.district || ''}`).openPopup();
+                    } else {
+                        document.getElementById('map-status-text').innerText = `Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                        window.pendingLocation = { lat: lat, lon: lon };
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('map-status-text').innerText = `Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                    window.pendingLocation = { lat: lat, lon: lon };
+                });
+        }
+
+        function getUserCurrentLocation() {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser.");
+                return;
+            }
+
+            const btnText = document.getElementById('loc-btn-text');
+            const btnIcon = document.getElementById('loc-icon');
+            btnText.innerText = "Locating...";
+            btnIcon.innerText = "⏳";
+
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    btnText.innerText = "Use Current Location";
+                    btnIcon.innerText = "🎯";
+
+                    buyerMap.flyTo([lat, lon], 15);
+                    marker.setLatLng([lat, lon]);
+                    fetchReverseGeocode(lat, lon);
+                },
+                function() {
+                    btnText.innerText = "Use Current Location";
+                    btnIcon.innerText = "🎯";
+                    alert("Location access was denied or unavailable. You can search or enter manually.");
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        let searchTimer = null;
+        function handlePlaceSearch(query) {
+            clearTimeout(searchTimer);
+            const dropdown = document.getElementById('search-dropdown');
+            
+            if (!query || query.trim().length < 2) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            searchTimer = setTimeout(() => {
+                fetch(`/api/search-location/?q=${encodeURIComponent(query.trim())}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success && data.results && data.results.length > 0) {
+                            dropdown.innerHTML = '';
+                            data.results.forEach(item => {
+                                const div = document.createElement('div');
+                                div.className = 'search-result-item';
+                                div.innerHTML = `<strong>${item.name || item.village || 'Place'}</strong> <small style="color: #64748b;">${item.display_name}</small>`;
+                                div.onclick = function() {
+                                    selectSearchResult(item);
+                                };
+                                dropdown.appendChild(div);
+                            });
+                            dropdown.style.display = 'block';
+                        } else {
+                            dropdown.style.display = 'none';
+                        }
+                    })
+                    .catch(() => {
+                        dropdown.style.display = 'none';
+                    });
+            }, 350);
+        }
+
+        function selectSearchResult(item) {
+            document.getElementById('search-dropdown').style.display = 'none';
+            document.getElementById('map-search-input').value = item.display_name;
+
+            const lat = item.latitude;
+            const lon = item.longitude;
+
+            buyerMap.flyTo([lat, lon], 14);
+            marker.setLatLng([lat, lon]);
+            fetchReverseGeocode(lat, lon);
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.search-wrapper')) {
+                document.getElementById('search-dropdown').style.display = 'none';
+            }
+        });
+
+        function confirmPinnedLocation() {
+            const loc = window.pendingLocation;
+            if (!loc || !loc.lat) {
+                const pos = marker.getLatLng();
+                window.pendingLocation = { lat: pos.lat, lon: pos.lng };
+            }
+
+            const finalLoc = window.pendingLocation;
+            document.getElementById('input-latitude').value = finalLoc.lat.toFixed(6);
+            document.getElementById('input-longitude').value = finalLoc.lon.toFixed(6);
+
+            if (finalLoc.state) document.getElementById('state').value = finalLoc.state;
+            if (finalLoc.district) document.getElementById('district').value = finalLoc.district;
+            if (finalLoc.village) document.getElementById('village_or_town').value = finalLoc.village;
+            if (finalLoc.pincode) document.getElementById('pincode').value = finalLoc.pincode;
+            if (finalLoc.address && !document.getElementById('business_address').value) {
+                document.getElementById('business_address').value = finalLoc.address;
+            }
+
+            document.getElementById('confirm-preview-text').innerHTML = `
+                <span style="color: #16a34a; font-weight: 700;">✅ వ్యాపార స్థానం ధృవీకరించబడింది (Location Confirmed)!</span><br>
+                ${finalLoc.village || ''}, ${finalLoc.district || ''}, ${finalLoc.state || ''} (${finalLoc.lat.toFixed(4)}, ${finalLoc.lon.toFixed(4)})
+            `;
+        }
+    </script>
+</body>
+</html>

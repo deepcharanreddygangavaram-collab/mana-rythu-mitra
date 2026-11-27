@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - My Supply Responses (నా సరఫరా స్పందనలు)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 680px;
+        }
+
+        /* Top Profile Nav Bar */
+        .profile-bar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .farmer-info-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .farmer-name-text {
+            font-weight: 700;
+            color: #1e6332;
+            font-size: 0.95rem;
+        }
+
+        .farmer-subtext {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .profile-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small-link {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        .btn-small-link:hover {
+            text-decoration: underline;
+        }
+
+        .btn-small-logout {
+            color: #dc2626;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        /* Header Card */
+        .header-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        }
+
+        .header-left h1 {
+            color: #1e6332;
+            font-size: 1.35rem;
+            font-weight: 800;
+        }
+
+        .header-left p {
+            color: #64748b;
+            font-size: 0.85rem;
+            margin-top: 3px;
+        }
+
+        .btn-browse-action {
+            background: #24733b;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            box-shadow: 0 3px 10px rgba(36, 115, 59, 0.25);
+            transition: all 0.2s;
+        }
+
+        .btn-browse-action:hover {
+            background: #1b5e2f;
+        }
+
+        /* Response Cards */
+        .resp-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #ddecde;
+            padding: 18px 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        .resp-card.card-accepted {
+            border-color: #22c55e;
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.1);
+        }
+
+        .card-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .crop-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #1e6332;
+        }
+
+        .buyer-subtext {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .badge-pending {
+            background: #fef9c3;
+            color: #854d0e;
+            border: 1px solid #fde047;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .badge-accepted {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .badge-rejected {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .badge-withdrawn {
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        /* Metrics grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            background: #f8fbf8;
+            border: 1px solid #e2ece3;
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .metrics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .metric-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metric-label {
+            font-size: 0.74rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .metric-val {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #1f2937;
+            margin-top: 2px;
+        }
+
+        /* Accepted buyer details */
+        .accepted-box {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.88rem;
+            color: #166534;
+        }
+
+        /* Actions row */
+        .card-actions-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #f1f5f1;
+        }
+
+        .btn-view-link {
+            color: #24733b;
+            text-decoration: none;
+            font-size: 0.84rem;
+            font-weight: 700;
+        }
+
+        .btn-view-link:hover {
+            text-decoration: underline;
+        }
+
+        .btn-withdraw-action {
+            background: #ffffff;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-withdraw-action:hover {
+            background: #fee2e2;
+        }
+
+        /* Empty state */
+        .empty-state {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px dashed #c9e4cd;
+            padding: 40px 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Top Profile Nav Bar -->
+        <div class="profile-bar">
+            <div class="farmer-info-left">
+                <span style="font-size: 1.5rem;">👨‍🌾</span>
+                <div>
+                    <div class="farmer-name-text">{{ farmer.name }} గారు</div>
+                    <div class="farmer-subtext">📱 +91 {{ farmer.mobile }} | 📍 {{ farmer.village }}, {{ farmer.district }}</div>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <a href="{% url 'farmer_buyer_requirements' %}" class="btn-small-link">📋 కొనుగోలుదారుల అవసరాలు (Browse)</a>
+                <a href="{% url 'farmer_my_listings' %}" class="btn-small-link">నా లిస్టింగులు</a>
+                <a href="{% url 'marketplace_browse' %}" class="btn-small-link">🛒 మార్కెట్</a>
+                <a href="{% url 'logout_farmer' %}" class="btn-small-logout">లాగౌట్</a>
+            </div>
+        </div>
+
+        <!-- Header Card -->
+        <div class="header-card">
+            <div class="header-left">
+                <h1>My Supply Responses (నా సరఫరా స్పందనలు)</h1>
+                <p>కొనుగోలుదారుల పంట అవసరాలకు మీరు సమర్పించిన సరఫరా ఆఫర్లు</p>
+            </div>
+            <a href="{% url 'farmer_buyer_requirements' %}" class="btn-browse-action">
+                + కొత్త అవసరాలను శోధించండి (Browse Requirements)
+            </a>
+        </div>
+
+        <!-- Responses List -->
+        {% if responses %}
+            {% for resp in responses %}
+                <div class="resp-card {% if resp.status == 'Accepted' %}card-accepted{% endif %}">
+                    <div class="card-header-row">
+                        <div>
+                            <div class="crop-title">{{ resp.requirement.crop_name }}</div>
+                            <div class="buyer-subtext">
+                                🏢 కొనుగోలుదారు: {{ resp.requirement.buyer.business_name }} • సమర్పించిన తేదీ: {{ resp.created_at|date:"d M Y, h:i A" }}
+                            </div>
+                        </div>
+
+                        <span class="{% if resp.status == 'Pending' %}badge-pending{% elif resp.status == 'Accepted' %}badge-accepted{% elif resp.status == 'Rejected' %}badge-rejected{% else %}badge-withdrawn{% endif %}">
+                            {{ resp.status }}
+                        </span>
+                    </div>
+
+                    <!-- Metrics Grid -->
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <span class="metric-label">మీరు సరఫరా చేసే పరిమాణం</span>
+                            <span class="metric-val">{{ resp.quantity }} {{ resp.requirement.quantity_unit }}</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">మీ ఆఫర్ ధర</span>
+                            <span class="metric-val" style="color: #1e6332;">₹{{ resp.offered_price_per_unit }} <small style="font-size:0.75rem; font-weight:500;">/ {{ resp.requirement.quantity_unit }}</small></span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">మొత్తం డీల్ విలువ</span>
+                            <span class="metric-val">₹{{ resp.total_value|floatformat:2 }}</span>
+                        </div>
+                    </div>
+
+                    <!-- If Accepted: Reveal verified buyer contact details -->
+                    {% if resp.status == 'Accepted' %}
+                        <div class="accepted-box">
+                            <strong>🎉 అభినందనలు! కొనుగోలుదారు మీ ఆఫర్‌ను ఆమోదించారు:</strong><br>
+                            <span style="font-size: 0.95rem; font-weight: 700;">📱 కొనుగోలుదారు మొబైల్: +91 {{ resp.requirement.buyer.mobile }} ({{ resp.requirement.buyer.contact_name }})</span><br>
+                            <span>📍 డెలివరీ చిరునామా: {{ resp.requirement.effective_address }} {% if resp.requirement.pincode %}(PIN: {{ resp.requirement.pincode }}){% endif %}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Card Actions Row -->
+                    <div class="card-actions-row">
+                        <a href="{% url 'farmer_requirement_detail' resp.requirement_id %}" class="btn-view-link">
+                            అవసరం వివరాలు చూడండి (View Requirement) &rarr;
+                        </a>
+
+                        {% if resp.status == 'Pending' %}
+                            <form method="POST" action="{% url 'farmer_withdraw_response' resp.id %}" 
+                                  onsubmit="return confirm('మీరు నిజంగా మీ స్పందనను ఉపసంహరించుకోవాలనుకుంటున్నారా? / Withdraw response?');" 
+                                  style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-withdraw-action">
+                                    ఉపసంహరించు (Withdraw)
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <span style="font-size: 3rem; display: block; margin-bottom: 8px;">📥</span>
+                <h3 style="color: #1e6332; font-size: 1.15rem; margin-bottom: 4px;">మీరు ఇంకా ఎటువంటి స్పందనలను సమర్పించలేదు</h3>
+                <p style="color: #64748b; font-size: 0.88rem; max-width: 400px; margin: 0 auto 16px auto;">
+                    కొనుగోలుదారులు పోస్ట్ చేసిన పంట అవసరాలను చూసి మీ వద్ద ఉన్న పంటను విక్రయించడానికి స్పందించండి.
+                </p>
+                <a href="{% url 'farmer_buyer_requirements' %}" class="btn-browse-action">
+                    + కొనుగోలుదారుల అవసరాలను పరిశీలించండి (Browse Requirements)
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

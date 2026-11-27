@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Disease Reports History</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 580px;
+        }
+
+        /* Top Farmer Bar */
+        .profile-bar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .farmer-info-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.92rem;
+            color: #1e6332;
+            font-weight: 700;
+        }
+
+        /* Header Card */
+        .header-card {
+            background: #ffffff;
+            padding: 24px 22px;
+            border-radius: 18px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+            border: 1px solid #ddecde;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        .brand-icon {
+            font-size: 2.2rem;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        h1.page-title {
+            color: #24733b;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .page-subtitle {
+            color: #55755e;
+            font-size: 0.92rem;
+            margin-bottom: 16px;
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 14px;
+            border-top: 1px solid #f1f5f1;
+        }
+
+        .count-badge {
+            background: #eaf5eb;
+            color: #1e6332;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            border: 1px solid #c9e4cd;
+        }
+
+        .btn-new-analysis {
+            background: #24733b;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 3px 10px rgba(36, 115, 59, 0.25);
+            transition: all 0.2s ease;
+        }
+
+        .btn-new-analysis:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        /* Reports List */
+        .reports-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .report-item-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1.5px solid #d9edd8;
+            padding: 16px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .report-item-card:hover {
+            transform: translateY(-1px);
+            border-color: #24733b;
+            box-shadow: 0 6px 20px rgba(36, 115, 59, 0.12);
+            background: #fafdfa;
+        }
+
+        .report-thumbnail {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid #cbd5e1;
+            flex-shrink: 0;
+            background: #f1f5f9;
+        }
+
+        .report-body {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .report-crop-name {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #1e6332;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .report-time {
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+
+        .status-pill {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            display: inline-block;
+            margin-top: 4px;
+            width: fit-content;
+        }
+
+        .pill-pending {
+            background: #fef9c3;
+            color: #854d0e;
+            border: 1px solid #fde047;
+        }
+
+        .pill-completed {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .pill-failed {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+        }
+
+        .view-arrow {
+            font-size: 1.3rem;
+            color: #24733b;
+            padding-right: 4px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1.5px dashed #c9e4cd;
+            padding: 40px 24px;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .empty-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #24733b;
+            margin-bottom: 6px;
+        }
+
+        .empty-desc {
+            font-size: 0.9rem;
+            color: #64748b;
+            max-width: 380px;
+            margin: 0 auto 20px auto;
+            line-height: 1.45;
+        }
+
+        /* Footer Nav */
+        .footer-nav {
+            text-align: center;
+            padding-top: 16px;
+            border-top: 1px solid #ddecde;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .footer-nav a {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .footer-nav a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- Top Profile Bar -->
+        <div class="profile-bar">
+            <div class="farmer-info-left">
+                <span>👨‍🌾</span>
+                <span>{{ farmer.name }}</span>
+            </div>
+            <div>
+                <a href="{% url 'farmer_crops_list' %}" style="color: #24733b; text-decoration: none; font-size: 0.82rem; font-weight: 700; margin-right: 10px;">
+                    🌱 నా పంటలు (My Crops)
+                </a>
+                <a href="{% url 'auth_options' %}" style="color: #64748b; text-decoration: none; font-size: 0.82rem;">
+                    పోర్టల్
+                </a>
+            </div>
+        </div>
+
+        <!-- Header Card -->
+        <div class="header-card">
+            <span class="brand-icon">🔬</span>
+            <h1 class="page-title">Disease Reports History</h1>
+            <p class="page-subtitle">
+                మీరు సమర్పించిన పంట వ్యాధి నిర్ధారణ నివేదికలు
+            </p>
+
+            <div class="action-row">
+                <span class="count-badge">
+                    📋 Total Reports: <strong>{{ reports_count }}</strong>
+                </span>
+                <a href="{% url 'crop_disease_detection' %}" class="btn-new-analysis">
+                    <span>📸</span>
+                    <span>New Analysis (కొత్త పరీక్ష)</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Reports List -->
+        {% if reports %}
+            <div class="reports-list">
+                {% for report in reports %}
+                    <a href="{% url 'crop_disease_report_detail' report_id=report.id %}" class="report-item-card">
+                        <img src="{{ report.image.url }}" alt="Report Photo Thumbnail" class="report-thumbnail">
+                        <div class="report-body">
+                            <div class="report-crop-name">
+                                <span>🌱</span>
+                                <span>
+                                    {% if report.crop %}
+                                        {{ report.crop.crop_name }}
+                                    {% else %}
+                                        General Crop
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <span class="report-time">
+                                🕒 {{ report.created_at|date:"d M Y, h:i A" }}
+                            </span>
+                            <div>
+                                {% if report.status == "Completed" %}
+                                    <span class="status-pill pill-completed">Completed</span>
+                                {% elif report.status == "Failed" %}
+                                    <span class="status-pill pill-failed">Failed</span>
+                                {% else %}
+                                    <span class="status-pill pill-pending">Pending Analysis</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="view-arrow">&rarr;</div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <!-- Empty State -->
+            <div class="empty-state">
+                <span class="empty-icon">🍃</span>
+                <div class="empty-title">ఇంకా ఏ నివేదికలు లేవు</div>
+                <p class="empty-desc">
+                    You haven't submitted any crop photos for disease analysis yet. Take a photo of an affected leaf to start.
+                </p>
+                <a href="{% url 'crop_disease_detection' %}" class="btn-new-analysis">
+                    <span>📸</span>
+                    <span>Start Crop Disease Analysis Now &rarr;</span>
+                </a>
+            </div>
+        {% endif %}
+
+        <!-- Footer Navigation -->
+        <div class="footer-nav">
+            <a href="{% url 'crop_disease_detection' %}">
+                📸 Start New Crop Disease Detection (కొత్త పంట వ్యాధి పరీక్ష)
+            </a>
+            <a href="{% url 'schemes_list' %}">
+                🏛️ Government Schemes (ప్రభుత్వ పథకాలు)
+            </a>
+            <a href="{% url 'auth_options' %}" style="color: #64748b; font-weight: 500;">
+                &larr; Back to Portal (పోర్టల్‌కి తిరిగి వెళ్లండి)
+            </a>
+        </div>
+    </div>
+</body>
+</html>

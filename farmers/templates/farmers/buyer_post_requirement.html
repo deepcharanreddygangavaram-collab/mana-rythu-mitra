@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Post Crop Requirement (కొనుగోలు పంట అవసరం)</title>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 620px;
+        }
+
+        /* Top Nav Bar */
+        .top-nav-bar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-small-link {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .btn-small-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Main Form Card */
+        .card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 26px 22px;
+            border: 1px solid #ddecde;
+            box-shadow: 0 4px 18px rgba(36, 115, 59, 0.08);
+        }
+
+        .header-title-box {
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1.5px solid #eef5ee;
+        }
+
+        h1 {
+            color: #1e6332;
+            font-size: 1.45rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        p.subtitle {
+            font-size: 0.88rem;
+            color: #64748b;
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #b91c1c;
+            padding: 12px 14px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            font-size: 0.88rem;
+            line-height: 1.4;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #1e6332;
+            margin-bottom: 6px;
+        }
+
+        label .req-star {
+            color: #dc2626;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+            background: #fafdfa;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.15);
+            background: #ffffff;
+        }
+
+        /* Crop quick suggestion tags */
+        .crop-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .suggestion-pill {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .suggestion-pill:hover {
+            background: #24733b;
+            color: #ffffff;
+            border-color: #24733b;
+        }
+
+        /* Budget calculation highlight */
+        .budget-estimate-banner {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: #166534;
+        }
+
+        .budget-amount {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #14532d;
+        }
+
+        /* Location Picker Options */
+        .location-section-box {
+            background: #f8fbf8;
+            border: 1.5px solid #ddecde;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+
+        .location-section-title {
+            font-weight: 700;
+            color: #1e6332;
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .location-choice-card {
+            background: #ffffff;
+            border: 1.5px solid #ddecde;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .location-choice-card:hover {
+            border-color: #24733b;
+        }
+
+        .location-choice-card.active {
+            border-color: #24733b;
+            background: #f0fdf4;
+            box-shadow: 0 0 0 2px rgba(36, 115, 59, 0.2);
+        }
+
+        .location-choice-radio {
+            margin-top: 3px;
+            accent-color: #24733b;
+        }
+
+        .map-search-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .btn-current-loc {
+            background: #1e6332;
+            color: #ffffff;
+            border: none;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-current-loc:hover {
+            background: #165328;
+        }
+
+        #map-container {
+            width: 100%;
+            height: 220px;
+            border-radius: 10px;
+            border: 1.5px solid #c9e4cd;
+            margin-bottom: 10px;
+            z-index: 1;
+        }
+
+        .search-results-dropdown {
+            position: absolute;
+            top: 42px;
+            left: 0;
+            right: 120px;
+            background: #ffffff;
+            border: 1.5px solid #24733b;
+            border-radius: 8px;
+            max-height: 180px;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 8px 12px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f1;
+        }
+
+        .search-result-item:hover {
+            background: #f0fdf4;
+            color: #1e6332;
+            font-weight: 700;
+        }
+
+        /* Submit Button */
+        .btn-submit {
+            width: 100%;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(36, 115, 59, 0.25);
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn-submit:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Top Nav Bar -->
+        <div class="top-nav-bar">
+            <a href="{% url 'buyer_my_requirements' %}" class="btn-small-link">← నా కొనుగోలు అవసరాలు (My Requirements)</a>
+            <a href="{% url 'marketplace_browse' %}" class="btn-small-link">🛒 మార్కెట్ (Marketplace)</a>
+        </div>
+
+        <div class="card">
+            <div class="header-title-box">
+                <h1>📋 Post Crop Requirement</h1>
+                <p class="subtitle">
+                    మీకు కావలసిన పంట, పరిమాణం, గరిష్ట బడ్జెట్ ధర మరియు నాణ్యత వివరాలను నమోదు చేయండి. రైతులు మీ అవసరాన్ని చూసి తమ సరఫరా ఆఫర్లను సమర్పిస్తారు.
+                </p>
+            </div>
+
+            {% if error %}
+                <div class="alert-error">
+                    ⚠️ {{ error }}
+                </div>
+            {% endif %}
+
+            <form method="POST" id="post-requirement-form">
+                {% csrf_token %}
+
+                <!-- Crop Name -->
+                <div class="form-group">
+                    <label for="crop_name">
+                        Crop Name (కావలసిన పంట పేరు) <span class="req-star">*</span>
+                    </label>
+                    <input type="text" id="crop_name" name="crop_name" 
+                           placeholder="e.g. Sona Masoori Paddy / Teja Chilli / Cotton" 
+                           value="{{ form_data.crop_name|default:'' }}" required>
+                    <div class="crop-suggestions">
+                        <span class="suggestion-pill" onclick="setCrop('వరి (Paddy / Sona Masoori)')">🌾 వరి (Paddy)</span>
+                        <span class="suggestion-pill" onclick="setCrop('మిర్చి (Teja Chilli)')">🌶️ మిర్చి (Chilli)</span>
+                        <span class="suggestion-pill" onclick="setCrop('పత్తి (Cotton)')">☁️ పత్తి (Cotton)</span>
+                        <span class="suggestion-pill" onclick="setCrop('మొక్కజొన్న (Maize)')">🌽 మొక్కజొన్న (Maize)</span>
+                        <span class="suggestion-pill" onclick="setCrop('పసుపు (Turmeric)')">🟡 పసుపు (Turmeric)</span>
+                        <span class="suggestion-pill" onclick="setCrop('కందులు (Red Gram / Toor)')">🥣 కందులు (Red Gram)</span>
+                    </div>
+                </div>
+
+                <!-- Quantity & Unit -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="quantity">
+                            Required Quantity (కావలసిన పరిమాణం) <span class="req-star">*</span>
+                        </label>
+                        <input type="number" step="0.01" min="0.01" id="quantity" name="quantity" 
+                               placeholder="e.g. 50" value="{{ form_data.quantity|default:'' }}" 
+                               oninput="calculateBudget()" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="quantity_unit">
+                            Quantity Unit (కొలమానం) <span class="req-star">*</span>
+                        </label>
+                        <select id="quantity_unit" name="quantity_unit" onchange="calculateBudget()">
+                            {% for code, label in quantity_unit_choices %}
+                                <option value="{{ code }}" {% if form_data.quantity_unit == code or code == 'quintal' %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Max Price & Budget Calculation -->
+                <div class="form-group">
+                    <label for="max_price_per_unit">
+                        Maximum Price Willing to Pay (గరిష్ట బడ్జెట్ ధర / Unit) in ₹ <span class="req-star">*</span>
+                    </label>
+                    <input type="number" step="0.01" min="0.01" id="max_price_per_unit" name="max_price_per_unit" 
+                           placeholder="e.g. 2500" value="{{ form_data.max_price_per_unit|default:'' }}" 
+                           oninput="calculateBudget()" required>
+                    <div style="font-size: 0.78rem; color: #64748b; margin-top: 4px;">
+                        💡 గమనిక: ఇది మీ గరిష్ట బడ్జెట్ పరిమితి. రైతులు దీనికి సమానంగా లేదా తక్కువ ధరకు తమ ఆఫర్లను సమర్పించవచ్చు.
+                    </div>
+
+                    <!-- Live Total Budget Calculation -->
+                    <div class="budget-estimate-banner" id="budget-banner" style="display: none;">
+                        <span>మొత్తం అంచనా బడ్జెట్ (Total Estimated Budget):</span>
+                        <span class="budget-amount" id="budget-display">₹0</span>
+                    </div>
+                </div>
+
+                <!-- Quality & Preferred Date -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="quality_grade">
+                            Quality Specifications (నాణ్యత ప్రమాణాలు)
+                        </label>
+                        <input type="text" id="quality_grade" name="quality_grade" 
+                               placeholder="e.g. Grade A, Moisture < 12%, No discoloration" 
+                               value="{{ form_data.quality_grade|default:'' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="preferred_date">
+                            Preferred Delivery/Pickup Date (కావలసిన తేదీ)
+                        </label>
+                        <input type="date" id="preferred_date" name="preferred_date" 
+                               min="{{ today_str }}" value="{{ form_data.preferred_date|default:'' }}">
+                    </div>
+                </div>
+
+                <!-- Delivery / Pickup Location Options -->
+                <div class="location-section-box">
+                    <div class="location-section-title">
+                        📍 Preferred Delivery or Pickup Location (డెలివరీ / కలెక్షన్ ప్రదేశం)
+                    </div>
+
+                    <!-- Option 1: Buyer Saved Location -->
+                    {% if buyer.has_location %}
+                        <div class="location-choice-card {% if form_data.location_type != 'custom' %}active{% endif %}" 
+                             id="card-saved-loc" onclick="selectLocationType('saved')">
+                            <input type="radio" name="location_type" id="loc-saved" value="saved" 
+                                   class="location-choice-radio" {% if form_data.location_type != 'custom' %}checked{% endif %}>
+                            <div>
+                                <strong style="color: #1e6332; font-size: 0.9rem;">
+                                    🏢 నా సేవ్ చేసిన వ్యాపార లొకేషన్ (My Saved Business Location)
+                                </strong>
+                                <p style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">
+                                    {{ buyer.business_address|default:buyer.village_or_town }}, {{ buyer.district }}, {{ buyer.state }}
+                                    {% if buyer.pincode %}(PIN: {{ buyer.pincode }}){% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Option 2: Custom / Other Delivery Location -->
+                    <div class="location-choice-card {% if not buyer.has_location or form_data.location_type == 'custom' %}active{% endif %}" 
+                         id="card-custom-loc" onclick="selectLocationType('custom')">
+                        <input type="radio" name="location_type" id="loc-custom" value="custom" 
+                               class="location-choice-radio" {% if not buyer.has_location or form_data.location_type == 'custom' %}checked{% endif %}>
+                        <div>
+                            <strong style="color: #1e6332; font-size: 0.9rem;">
+                                📍 మరొక గిడ్డంగి / మండీ లొకేషన్ పిన్ చేయండి (Pin Different Warehouse / Mandi)
+                            </strong>
+                            <p style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">
+                                మ్యాప్‌లో లొకేషన్‌ను ఎంచుకోండి లేదా శోధించండి.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Custom Location Map Box -->
+                    <div id="custom-location-panel" style="{% if buyer.has_location and form_data.location_type != 'custom' %}display: none;{% endif %} margin-top: 14px;">
+                        <div class="map-search-row">
+                            <input type="text" id="map-search-input" placeholder="గ్రామం, పట్టణం లేదా మండీని వెతకండి..." oninput="handleSearch(this.value)">
+                            <button type="button" class="btn-current-loc" onclick="useCurrentLocation()">
+                                📍 ప్రస్తుత లొకేషన్
+                            </button>
+                            <div class="search-results-dropdown" id="search-dropdown"></div>
+                        </div>
+
+                        <div id="map-container"></div>
+                        <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 10px; text-align: right;">
+                            💡 మ్యాప్ మార్కర్‌ను సరియైన ప్రదేశానికి డ్రాగ్ చేయవచ్చు.
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="state">State (రాష్ట్రం) <span class="req-star">*</span></label>
+                                <input type="text" id="state" name="state" 
+                                       value="{{ form_data.state|default:buyer.state }}" placeholder="Andhra Pradesh">
+                            </div>
+                            <div class="form-group">
+                                <label for="district">District (జిల్లా) <span class="req-star">*</span></label>
+                                <input type="text" id="district" name="district" 
+                                       value="{{ form_data.district|default:buyer.district }}" placeholder="Guntur">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="village_or_town">Village / Town / Mandi (గ్రామం / మండీ) <span class="req-star">*</span></label>
+                                <input type="text" id="village_or_town" name="village_or_town" 
+                                       value="{{ form_data.village_or_town|default:buyer.village_or_town }}" placeholder="Tenali">
+                            </div>
+                            <div class="form-group">
+                                <label for="pincode">PIN Code (పిన్ కోడ్)</label>
+                                <input type="text" id="pincode" name="pincode" 
+                                       value="{{ form_data.pincode|default:buyer.pincode }}" placeholder="522201">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="delivery_address">Delivery Address / Landmark (చిరునామా / ల్యాండ్‌మార్క్)</label>
+                            <input type="text" id="delivery_address" name="delivery_address" 
+                                   value="{{ form_data.delivery_address|default:buyer.business_address }}" 
+                                   placeholder="Plot 4, Wholesale Grain Market / Cold Storage">
+                        </div>
+
+                        <!-- Hidden Coords -->
+                        <input type="hidden" id="latitude" name="latitude" value="{{ form_data.latitude|default:buyer.latitude|default:'' }}">
+                        <input type="hidden" id="longitude" name="longitude" value="{{ form_data.longitude|default:buyer.longitude|default:'' }}">
+                    </div>
+                </div>
+
+                <!-- Additional Notes -->
+                <div class="form-group">
+                    <label for="additional_notes">
+                        Additional Requirements or Description (అదనపు నిబంధనలు / వివరణ - ఐచ్ఛికం)
+                    </label>
+                    <textarea id="additional_notes" name="additional_notes" rows="3" 
+                              placeholder="e.g. Immediate payment upon delivery, packaging required in 50kg gunny bags, moisture level must be under 12%...">{{ form_data.additional_notes|default:'' }}</textarea>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="btn-submit">
+                    📢 పోస్ట్ చేయండి (Publish Requirement) &rarr;
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function setCrop(name) {
+            document.getElementById('crop_name').value = name;
+        }
+
+        function calculateBudget() {
+            const qty = parseFloat(document.getElementById('quantity').value) || 0;
+            const price = parseFloat(document.getElementById('max_price_per_unit').value) || 0;
+            const banner = document.getElementById('budget-banner');
+            const display = document.getElementById('budget-display');
+            
+            if (qty > 0 && price > 0) {
+                const total = qty * price;
+                display.textContent = '₹' + total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                banner.style.display = 'flex';
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        function selectLocationType(type) {
+            const savedRadio = document.getElementById('loc-saved');
+            const customRadio = document.getElementById('loc-custom');
+            const savedCard = document.getElementById('card-saved-loc');
+            const customCard = document.getElementById('card-custom-loc');
+            const customPanel = document.getElementById('custom-location-panel');
+
+            if (type === 'saved' && savedRadio) {
+                savedRadio.checked = true;
+                if (savedCard) savedCard.classList.add('active');
+                if (customCard) customCard.classList.remove('active');
+                customPanel.style.display = 'none';
+            } else {
+                if (customRadio) customRadio.checked = true;
+                if (customCard) customCard.classList.add('active');
+                if (savedCard) savedCard.classList.remove('active');
+                customPanel.style.display = 'block';
+                if (window.requirementMap) {
+                    window.requirementMap.invalidateSize();
+                }
+            }
+        }
+
+        // Initialize Map
+        let map, marker;
+        const defaultLat = parseFloat("{{ buyer.latitude|default:'16.3067' }}");
+        const defaultLon = parseFloat("{{ buyer.longitude|default:'80.4365' }}");
+
+        document.addEventListener('DOMContentLoaded', function() {
+            calculateBudget();
+
+            map = L.map('map-container').setView([defaultLat, defaultLon], 13);
+            window.requirementMap = map;
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            marker = L.marker([defaultLat, defaultLon], {draggable: true}).addTo(map);
+
+            marker.on('dragend', function(e) {
+                const pos = e.target.getLatLng();
+                updateCoordsAndReverse(pos.lat, pos.lng);
+            });
+
+            map.on('click', function(e) {
+                marker.setLatLng(e.latlng);
+                updateCoordsAndReverse(e.latlng.lat, e.latlng.lng);
+            });
+        });
+
+        function updateCoordsAndReverse(lat, lon) {
+            document.getElementById('latitude').value = lat.toFixed(6);
+            document.getElementById('longitude').value = lon.toFixed(6);
+
+            fetch(`/api/reverse-geocode/?lat=${lat}&lon=${lon}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.state && !document.getElementById('state').value) document.getElementById('state').value = data.state;
+                        if (data.district) document.getElementById('district').value = data.district;
+                        if (data.village) document.getElementById('village_or_town').value = data.village;
+                        if (data.pincode) document.getElementById('pincode').value = data.pincode;
+                        if (data.address && !document.getElementById('delivery_address').value) {
+                            document.getElementById('delivery_address').value = data.address;
+                        }
+                    }
+                })
+                .catch(err => console.error(err));
+        }
+
+        function useCurrentLocation() {
+            if (!navigator.geolocation) {
+                alert("మీ బ్రౌజర్ జియోలొకేషన్‌కు మద్దతు ఇవ్వడం లేదు / Geolocation not supported");
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    map.setView([lat, lon], 15);
+                    marker.setLatLng([lat, lon]);
+                    updateCoordsAndReverse(lat, lon);
+                },
+                function(err) {
+                    alert("లొకేషన్ అనుమతి లభించలేదు. దయచేసి మ్యాప్‌లో పిన్ చేయండి / Location permission denied.");
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        let searchDebounceTimer = null;
+        function handleSearch(q) {
+            clearTimeout(searchDebounceTimer);
+            const dropdown = document.getElementById('search-dropdown');
+            if (!q || q.trim().length < 2) {
+                dropdown.style.display = 'none';
+                return;
+            }
+            searchDebounceTimer = setTimeout(() => {
+                fetch(`/api/search-location/?q=${encodeURIComponent(q)}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success && data.results && data.results.length > 0) {
+                            dropdown.innerHTML = '';
+                            data.results.forEach(res => {
+                                const item = document.createElement('div');
+                                item.className = 'search-result-item';
+                                item.textContent = res.display_name;
+                                item.onclick = () => {
+                                    const lat = parseFloat(res.lat);
+                                    const lon = parseFloat(res.lon);
+                                    map.setView([lat, lon], 14);
+                                    marker.setLatLng([lat, lon]);
+                                    updateCoordsAndReverse(lat, lon);
+                                    dropdown.style.display = 'none';
+                                    document.getElementById('map-search-input').value = res.display_name.split(',')[0];
+                                };
+                                dropdown.appendChild(item);
+                            });
+                            dropdown.style.display = 'block';
+                        } else {
+                            dropdown.style.display = 'none';
+                        }
+                    })
+                    .catch(() => { dropdown.style.display = 'none'; });
+            }, 350);
+        }
+    </script>
+</body>
+</html>

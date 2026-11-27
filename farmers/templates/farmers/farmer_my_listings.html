@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - My Crop Listings (నా పంట లిస్టింగులు)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 620px;
+        }
+
+        /* Top Profile Bar */
+        .profile-bar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .farmer-info-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .farmer-avatar {
+            font-size: 1.5rem;
+        }
+
+        .farmer-name-text {
+            font-weight: 700;
+            color: #1e6332;
+            font-size: 0.95rem;
+        }
+
+        .farmer-subtext {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .profile-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small-link {
+            color: #24733b;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
+        .btn-small-link:hover {
+            text-decoration: underline;
+        }
+
+        .btn-small-logout {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        /* Header Card */
+        .header-card {
+            background: #ffffff;
+            padding: 22px 20px;
+            border-radius: 18px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+            border: 1px solid #ddecde;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-left h1 {
+            color: #1e6332;
+            font-size: 1.45rem;
+            font-weight: 700;
+        }
+
+        .header-left p {
+            color: #55755e;
+            font-size: 0.88rem;
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary-action {
+            background: #24733b;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 8px rgba(36, 115, 59, 0.2);
+        }
+
+        .btn-primary-action:hover {
+            background: #1b5e2f;
+        }
+
+        .btn-secondary-action {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            text-decoration: none;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Listings Cards */
+        .listing-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #ddecde;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .listing-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .crop-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .crop-icon-box {
+            width: 44px;
+            height: 44px;
+            background: #eaf5eb;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        .crop-name-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #1e6332;
+        }
+
+        .listing-date {
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+
+        .badge-status {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-active {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .badge-sold {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .badge-closed {
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            background: #f9fbf9;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #eef4ee;
+        }
+
+        @media (max-width: 480px) {
+            .metrics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .metric-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-top: 2px;
+        }
+
+        .price-highlight {
+            color: #1e6332;
+        }
+
+        /* Listing Footer Actions */
+        .listing-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 12px;
+            border-top: 1px solid #f1f5f1;
+        }
+
+        .offers-count-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fef3c7;
+            color: #92400e;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            border: 1px solid #fde68a;
+        }
+
+        .action-buttons-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-view-offers {
+            background: #24733b;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-view-offers:hover {
+            background: #1b5e2f;
+        }
+
+        .btn-close-listing {
+            background: #fff;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-close-listing:hover {
+            background: #f8fafc;
+            color: #b91c1c;
+            border-color: #fca5a5;
+        }
+
+        /* Empty State */
+        .empty-state {
+            background: #ffffff;
+            padding: 40px 20px;
+            border-radius: 18px;
+            text-align: center;
+            border: 1px dashed #c9e4cd;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .empty-title {
+            font-size: 1.2rem;
+            color: #1e6332;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .empty-desc {
+            font-size: 0.9rem;
+            color: #64748b;
+            max-width: 400px;
+            margin: 0 auto 18px auto;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Profile Bar -->
+        <div class="profile-bar">
+            <div class="farmer-info-left">
+                <span class="farmer-avatar">👨‍🌾</span>
+                <div>
+                    <div class="farmer-name-text">{{ farmer.name }} గారు</div>
+                    <div class="farmer-subtext">📱 +91 {{ farmer.mobile }} | 📍 {{ farmer.village }}, {{ farmer.district }}</div>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <a href="{% url 'farmer_buyer_requirements' %}" class="btn-small-link">📋 కొనుగోలుదారుల అవసరాలు (Buyer Demand)</a>
+                <a href="{% url 'farmer_profile' %}" class="btn-small-link">📍 నా లొకేషన్ (My Location)</a>
+                <a href="{% url 'farmer_best_offers_dashboard' %}" class="btn-small-link">💰 ఉత్తమ ఆఫర్లు (Best Offers)</a>
+                <a href="{% url 'marketplace_browse' %}" class="btn-small-link">🛒 మార్కెట్ (Market)</a>
+                <a href="{% url 'logout_farmer' %}" class="btn-small-logout">లాగౌట్</a>
+            </div>
+        </div>
+
+        <!-- Header Card -->
+        <div class="header-card">
+            <div class="header-left">
+                <h1>My Crop Listings (నా లిస్టింగులు)</h1>
+                <p>మొత్తం లిస్టింగులు: <strong>{{ listings_count }}</strong></p>
+            </div>
+            <div class="header-actions">
+                <a href="{% url 'sell_crop' %}" class="btn-primary-action">
+                    + కొత్త పంటను లిస్ట్ చేయండి (Sell Crop)
+                </a>
+                <a href="{% url 'farmer_best_offers_dashboard' %}" class="btn-secondary-action">
+                    💰 ఆఫర్లు చూడండి (View Offers)
+                </a>
+            </div>
+        </div>
+
+        <!-- Listings List -->
+        {% if listings %}
+            {% for item in listings %}
+                <div class="listing-card">
+                    <div class="listing-top-row">
+                        <div class="crop-header">
+                            <div class="crop-icon-box">
+                                {% if item.crop_photo %}
+                                    <img src="{{ item.crop_photo.url }}" alt="{{ item.crop_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;">
+                                {% else %}
+                                    🌱
+                                {% endif %}
+                            </div>
+                            <div>
+                                <div class="crop-name-title">{{ item.crop_name }}</div>
+                                <div class="listing-date">
+                                    లిస్ట్ చేసిన తేదీ: {{ item.created_at|date:"d M Y" }}
+                                    {% if item.quality_grade %} | గ్రేడ్: {{ item.quality_grade }}{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <span class="badge-status {% if item.status == 'Active' %}badge-active{% elif item.status == 'Sold' %}badge-sold{% else %}badge-closed{% endif %}">
+                            {{ item.status }}
+                        </span>
+                    </div>
+
+                    <!-- Metrics Grid -->
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <span class="metric-label">అందుబాటు పరిమాణం (Quantity)</span>
+                            <span class="metric-value">{{ item.quantity }} {{ item.quantity_unit }}</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">ఆశిస్తున్న ధర (Asking Price)</span>
+                            <span class="metric-value price-highlight">₹{{ item.expected_price_per_unit }} / {{ item.quantity_unit }}</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">ప్రదేశం (Location)</span>
+                            <span class="metric-value">{{ item.market_location }}, {{ item.district }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Footer Row with Offers Counter & Actions -->
+                    <div class="listing-footer">
+                        <div>
+                            {% with count=item.active_offers_count %}
+                                {% if count > 0 %}
+                                    <span class="offers-count-badge">
+                                        🔔 <strong>{{ count }}</strong> పెండింగ్ ఆఫర్లు వచ్చాయి (Pending Offers)
+                                    </span>
+                                {% else %}
+                                    <span style="font-size: 0.8rem; color: #64748b;">
+                                        ఇంకా ఆఫర్లు రాలేదు (No offers yet)
+                                    </span>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+
+                        <div class="action-buttons-group">
+                            <a href="{% url 'farmer_best_offers_dashboard' %}" class="btn-view-offers">
+                                🔍 ఆఫర్లు పరిశీలించండి (View Offers) &rarr;
+                            </a>
+
+                            {% if item.status == 'Active' %}
+                                <form method="POST" action="{% url 'close_crop_listing' item.id %}" onsubmit="return confirm('ఈ లిస్టింగ్‌ను క్లోజ్ చేయాలనుకుంటున్నారా? / Are you sure you want to close this listing?');" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-close-listing">క్లోజ్ చేయండి</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon">🌾</span>
+                <h2 class="empty-title">మీరు ఇంకా ఏ పంటను లిస్ట్ చేయలేదు</h2>
+                <p class="empty-desc">
+                    మీ పంటను కొనుగోలుదారులకు విక్రయించడానికి మరియు ఉత్తమ ధర ఆఫర్లను పొందడానికి ఇప్పుడే లిస్టింగ్ సృష్టించండి.
+                </p>
+                <a href="{% url 'sell_crop' %}" class="btn-primary-action">
+                    + మొదటి పంటను లిస్ట్ చేయండి (Sell Your Crop)
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

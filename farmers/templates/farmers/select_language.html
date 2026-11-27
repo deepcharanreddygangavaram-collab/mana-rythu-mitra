@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Select Languages</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #2c3e50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px 15px;
+            transition: background 0.3s ease;
+        }
+
+        .card {
+            background: #ffffff;
+            padding: 32px 28px;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 490px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e1eedd;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .logo-icon {
+            font-size: 2.5rem;
+            margin-bottom: 6px;
+            display: inline-block;
+        }
+
+        h1 {
+            color: #24733b;
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+        }
+
+        .subtitle {
+            color: #55755e;
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+
+        .step-badge {
+            display: inline-block;
+            background: #eaf5eb;
+            color: #1e6332;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid #c9e4cd;
+        }
+
+        .instruction {
+            margin-top: 14px;
+            font-size: 0.92rem;
+            color: #4b5563;
+            line-height: 1.45;
+        }
+
+        .instruction strong {
+            color: #24733b;
+        }
+
+        /* Active Language Live Indicator */
+        .active-lang-strip {
+            background: #f3faf4;
+            border: 1px solid #d2ead5;
+            border-radius: 9px;
+            padding: 8px 12px;
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .active-lang-strip span {
+            color: #1e6332;
+            font-weight: 600;
+        }
+
+        .active-pill {
+            background: #24733b;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .error-banner {
+            background: #fee2e2;
+            border: 1px solid #f87171;
+            color: #b91c1c;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 16px 0 12px 0;
+            font-size: 0.85rem;
+        }
+
+        .selected-counter {
+            color: #24733b;
+            font-weight: 600;
+        }
+
+        .quick-links {
+            display: flex;
+            gap: 12px;
+        }
+
+        .quick-link-btn {
+            background: none;
+            border: none;
+            color: #24733b;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+            padding: 0;
+        }
+
+        .quick-link-btn:hover {
+            color: #185228;
+        }
+
+        .languages-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        @media (max-width: 380px) {
+            .languages-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .lang-card {
+            position: relative;
+            background: #fbfdfa;
+            border: 1.5px solid #d7e7d6;
+            border-radius: 12px;
+            padding: 12px 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+        }
+
+        .lang-card:hover {
+            border-color: #24733b;
+            background: #f4faf3;
+            transform: translateY(-1px);
+        }
+
+        .lang-card.selected {
+            border-color: #24733b;
+            background: #eaf6ec;
+            box-shadow: 0 2px 8px rgba(36, 115, 59, 0.15);
+        }
+
+        .lang-card.active-view {
+            box-shadow: 0 0 0 2px #24733b, 0 4px 10px rgba(36, 115, 59, 0.2);
+        }
+
+        .lang-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .lang-native {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #1a4224;
+            line-height: 1.2;
+        }
+
+        .lang-name {
+            font-size: 0.82rem;
+            color: #607264;
+            margin-top: 2px;
+        }
+
+        .lang-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid #a8c8ad;
+            border-radius: 6px;
+            background: #ffffff;
+            cursor: pointer;
+            display: grid;
+            place-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            margin-left: 8px;
+        }
+
+        .lang-checkbox:checked {
+            background: #24733b;
+            border-color: #24733b;
+        }
+
+        .lang-checkbox:checked::before {
+            content: "✓";
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            border-radius: 9px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(36, 115, 59, 0.25);
+        }
+
+        .btn-submit:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 14px;
+            font-size: 0.82rem;
+            color: #7d8c80;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header-section">
+            <span class="logo-icon">🌾</span>
+            <h1 id="ui-brand-title">Rythu Mitra</h1>
+            <div class="subtitle" id="ui-brand-tagline">రైతు మిత్ర &bull; Your Farming Companion</div>
+            <div class="step-badge" id="ui-step-badge">Step 1 of 2: Language Preference</div>
+            <p class="instruction" id="ui-instruction">
+                Select your preferred languages for agricultural advisory, crop prices, and scheme updates.<br>
+                <strong id="ui-instruction-sub">(You can select multiple languages / బహుళ భాషలను ఎంచుకోవచ్చు)</strong>
+            </p>
+
+            <!-- Dynamic Active Language Display -->
+            <div class="active-lang-strip">
+                <span id="ui-active-label">Active Page Language:</span>
+                <span class="active-pill" id="ui-active-pill">Telugu (తెలుగు)</span>
+            </div>
+        </div>
+
+        {% if error %}
+            <div class="error-banner" id="error-message">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" id="language-form">
+            {% csrf_token %}
+
+            <!-- Hidden input to store active language preference -->
+            <input type="hidden" name="active_language" id="input-active-language" value="{{ active_language|default:'Telugu' }}">
+
+            <div class="action-row">
+                <span class="selected-counter" id="counter-text">2 languages selected</span>
+                <div class="quick-links">
+                    <button type="button" class="quick-link-btn" id="btn-select-all">Select All</button>
+                    <button type="button" class="quick-link-btn" id="btn-clear-all">Reset</button>
+                </div>
+            </div>
+
+            <div class="languages-grid">
+                {% for lang in languages %}
+                    <label class="lang-card {% if lang.name in selected_languages %}selected{% endif %}"
+                           for="lang_{{ lang.code }}"
+                           data-lang="{{ lang.name }}"
+                           data-native="{{ lang.native }}"
+                           data-code="{{ lang.code }}">
+                        <div class="lang-info">
+                            <span class="lang-native">{{ lang.native }}</span>
+                            <span class="lang-name">{{ lang.name }}</span>
+                        </div>
+                        <input
+                            type="checkbox"
+                            id="lang_{{ lang.code }}"
+                            name="languages"
+                            value="{{ lang.name }}"
+                            class="lang-checkbox"
+                            {% if lang.name in selected_languages %}checked{% endif %}
+                        >
+                    </label>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn-submit" id="btn-submit">
+                <span id="btn-submit-text">Continue &rarr;</span>
+            </button>
+        </form>
+
+        <p class="footer-note" id="ui-footer-note">Selecting a language immediately updates the page.</p>
+    </div>
+
+    <!-- Multi-Language Translations Dictionary -->
+    <script>
+        const TRANSLATIONS = {
+            "Telugu": {
+                "brandTitle": "రైతు మిత్ర (Rythu Mitra)",
+                "brandTagline": "మీ నమ్మకమైన వ్యవసాయ సహచరుడు",
+                "stepBadge": "దశ 1: భాషా ప్రాధాన్యత",
+                "instruction": "వ్యవసాయ సలహాలు, పంటల వివరాలు మరియు పథకాల సమాచారం కోసం మీ భాషలను ఎంచుకోండి.",
+                "instructionSub": "(మీరు ఒకటి కంటే ఎక్కువ భాషలను ఎంచుకోవచ్చు)",
+                "activeLabel": "ప్రస్తుత పేజీ భాష:",
+                "selectAll": "అన్నీ ఎంచుకోండి",
+                "reset": "రీసెట్ చేయండి",
+                "submitBtn": "కొనసాగండి (Continue) →",
+                "footerNote": "ఏదైనా భాషను ఎంచుకోగానే పేజీ వెంటనే ఆ భాషలోకి మారుతుంది.",
+                "counterSingle": "1 భాష ఎంచుకోబడింది",
+                "counterPlural": "{count} భాషలు ఎంచుకోబడ్డాయి",
+                "errorEmpty": "దయచేసి కనీసం ఒక భాషను ఎంచుకోండి."
+            },
+            "English": {
+                "brandTitle": "Rythu Mitra",
+                "brandTagline": "Your Farming Companion",
+                "stepBadge": "Step 1: Language Preference",
+                "instruction": "Select your preferred languages for agricultural advisory, crop prices, and scheme updates.",
+                "instructionSub": "(You can select multiple languages)",
+                "activeLabel": "Active Page Language:",
+                "selectAll": "Select All",
+                "reset": "Reset",
+                "submitBtn": "Continue →",
+                "footerNote": "Selecting a language immediately updates the page.",
+                "counterSingle": "1 language selected",
+                "counterPlural": "{count} languages selected",
+                "errorEmpty": "Please select at least one language to proceed."
+            },
+            "Hindi": {
+                "brandTitle": "रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपका विश्वसनीय कृषि साथी",
+                "stepBadge": "चरण 1: भाषा प्राथमिकता",
+                "instruction": "कृषि सलाह, फसल मूल्य और सरकारी योजनाओं के लिए अपनी पसंदीदा भाषाएं चुनें।",
+                "instructionSub": "(आप एक से अधिक भाषाएं चुन सकते हैं)",
+                "activeLabel": "सक्रिय पृष्ठ भाषा:",
+                "selectAll": "सभी चुनें",
+                "reset": "रीसेट करें",
+                "submitBtn": "आगे बढ़ें (Continue) →",
+                "footerNote": "भाषा चुनते ही पूरा पृष्ठ उस भाषा में बदल जाता है।",
+                "counterSingle": "1 भाषा चुनी गई",
+                "counterPlural": "{count} भाषाएं चुनी गईं",
+                "errorEmpty": "कृपया आगे बढ़ने के लिए कम से कम एक भाषा चुनें।"
+            },
+            "Kannada": {
+                "brandTitle": "ರೈತು ಮಿತ್ರ (Rythu Mitra)",
+                "brandTagline": "ನಿಮ್ಮ ವಿಶ್ವಾಸಾರ್ಹ ಕೃಷಿ ಸಂಗಾತಿ",
+                "stepBadge": "ಹಂತ 1: ಭಾಷಾ ಆದ್ಯತೆ",
+                "instruction": "ಕೃಷಿ ಸಲಹೆ, ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳಿಗಾಗಿ ನಿಮ್ಮ ಆದ್ಯತೆಯ ಭಾಷೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+                "instructionSub": "(ನೀವು ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಭಾಷೆಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಬಹುದು)",
+                "activeLabel": "ಪ್ರಸ್ತುತ ಪುಟದ ಭಾಷೆ:",
+                "selectAll": "ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ",
+                "reset": "ಮರುಹೊಂದಿಸಿ",
+                "submitBtn": "ಮುಂದುವರಿಯಿರಿ (Continue) →",
+                "footerNote": "ಯಾವುದೇ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿದ ತಕ್ಷಣ ಇಡೀ ಪುಟವು ಆ ಭಾಷೆಗೆ ಬದಲಾಗುತ್ತದೆ.",
+                "counterSingle": "1 ಭಾಷೆ ಆಯ್ಕೆಯಾಗಿದೆ",
+                "counterPlural": "{count} ಭಾಷೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ",
+                "errorEmpty": "ಮುಂದುವರಿಯಲು ಕನಿಷ್ಠ ಒಂದು ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ."
+            },
+            "Tamil": {
+                "brandTitle": "ரைத்து மித்ரா (Rythu Mitra)",
+                "brandTagline": "உங்கள் விவசாய துணை",
+                "stepBadge": "படி 1: மொழி விருப்பம்",
+                "instruction": "விவசாய ஆலோசனைகள் மற்றும் திட்ட விவரங்களுக்கு உங்கள் விருப்பமான மொழிகளைத் தேர்ந்தெடுக்கவும்.",
+                "instructionSub": "(ஒன்றுக்கும் மேற்பட்ட மொழிகளைத் தேர்ந்தெடுக்கலாம்)",
+                "activeLabel": "தற்போதைய பக்க மொழி:",
+                "selectAll": "அனைத்தையும் தேர்வு செய்க",
+                "reset": "மீட்டமை",
+                "submitBtn": "தொடரவும் (Continue) →",
+                "footerNote": "மொழியைத் தேர்ந்தெடுத்ததும் பக்கம் உடனடியாக மாறும்.",
+                "counterSingle": "1 மொழி தேர்ந்தெடுக்கப்பட்டது",
+                "counterPlural": "{count} மொழிகள் தேர்ந்தெடுக்கப்பட்டன",
+                "errorEmpty": "தொடர குறைந்தபட்சம் ஒரு மொழியைத் தேர்ந்தெடுக்கவும்."
+            },
+            "Marathi": {
+                "brandTitle": "रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपला कृषी साथीदार",
+                "stepBadge": "टप्पा 1: भाषा निवड",
+                "instruction": "कृषी सल्ला, बाजारभाव आणि सरकारी योजनांसाठी आपल्या आवडीच्या भाषा निवडा.",
+                "instructionSub": "(आपण एकापेक्षा जास्त भाषा निवडू शकता)",
+                "activeLabel": "सध्याची पृष्ठ भाषा:",
+                "selectAll": "सर्व निवडा",
+                "reset": "रीसेट करा",
+                "submitBtn": "पुढे जा (Continue) →",
+                "footerNote": "भाषा निवडताच संपूर्ण पृष्ठ त्या भाषेत बदलते.",
+                "counterSingle": "1 भाषा निवडली",
+                "counterPlural": "{count} भाषा निवडल्या",
+                "errorEmpty": "कृपया पुढे जाण्यासाठी किमान एक भाषा निवडा."
+            },
+            "Malayalam": {
+                "brandTitle": "റൈതു മിത്ര (Rythu Mitra)",
+                "brandTagline": "നിങ്ങളുടെ കർഷക കൂട്ടുകാരൻ",
+                "stepBadge": "ഘട്ടം 1: ഭാഷാ തിരഞ്ഞെടുപ്പ്",
+                "instruction": "കാർഷിക ഉപദേശങ്ങൾക്കും വിവരങ്ങൾക്കുമായി നിങ്ങളുടെ ഭാഷകൾ തിരഞ്ഞെടുക്കുക.",
+                "instructionSub": "(ഒന്നിലധികം ഭാഷകൾ തിരഞ്ഞെടുക്കാം)",
+                "activeLabel": "നിലവിലെ പേജ് ഭാഷ:",
+                "selectAll": "എല്ലാം തിരഞ്ഞെടുക്കുക",
+                "reset": "റീസെറ്റ്",
+                "submitBtn": "തുടരുക (Continue) →",
+                "footerNote": "ഒരു ഭാഷ തിരഞ്ഞെടുത്താൽ പേജ് തത്സമയം മാറും.",
+                "counterSingle": "1 ഭാഷ തിരഞ്ഞെടുത്തു",
+                "counterPlural": "{count} ഭാഷകൾ തിരഞ്ഞെടുത്തു",
+                "errorEmpty": "തുടരുന്നതിന് ദയവായി കുറഞ്ഞത് ഒരു ഭാഷയെങ്കിലും തിരഞ്ഞെടുക്കുക."
+            },
+            "Gujarati": {
+                "brandTitle": "રૈતુ મિત્ર (Rythu Mitra)",
+                "brandTagline": "તમારો કૃષિ સાથી",
+                "stepBadge": "પગલું 1: ભાષા પસંદગી",
+                "instruction": "ખેતી સલાહ, પાકના ભાવો અને યોજનાઓ માટે તમારી પસંદગીની ભાષાઓ પસંદ કરો.",
+                "instructionSub": "(તમે એક કરતાં વધુ ભાષાઓ પસંદ કરી શકો છો)",
+                "activeLabel": "સક્રિય પૃષ્ઠ ભાષા:",
+                "selectAll": "બધા પસંદ કરો",
+                "reset": "રીસેટ",
+                "submitBtn": "આગળ વધો (Continue) →",
+                "footerNote": "ભાષા પસંદ કરતાં જ આખું પૃષ્ઠ તે ભાષામાં બદલાઈ જાય છે.",
+                "counterSingle": "1 ભાષા પસંદ કરી",
+                "counterPlural": "{count} ભાષાઓ પસંદ કરી",
+                "errorEmpty": "આગળ વધવા માટે કૃપા કરીને ઓછામાં ઓછી એક ભાષા પસંદ કરો."
+            },
+            "Odia": {
+                "brandTitle": "ରୈତୁ ମିତ୍ର (Rythu Mitra)",
+                "brandTagline": "ଆପଣଙ୍କ କୃଷି ସାଥୀ",
+                "stepBadge": "ପର୍ଯ୍ୟାୟ 1: ଭାଷା ଚୟନ",
+                "instruction": "କୃଷି ପରାମର୍ଶ, ଫସଲ ମୂଲ୍ୟ ଏବଂ ସରକାରୀ ଯୋଜନା ପାଇଁ ଆପଣଙ୍କ ପସନ୍ଦର ଭାଷା ଚୟନ କରନ୍ତୁ।",
+                "instructionSub": "(ଆପଣ ଏକାଧିକ ଭାଷା ଚୟନ କରିପାରିବେ)",
+                "activeLabel": "ବର୍ତ୍ତମାନର ଭାଷା:",
+                "selectAll": "ସବୁ ଚୟନ କରନ୍ତୁ",
+                "reset": "ରିସେଟ୍",
+                "submitBtn": "ଆଗକୁ ବଢ଼ନ୍ତୁ (Continue) →",
+                "footerNote": "ଭାଷା ଚୟନ କଲେ ପୃଷ୍ଠାଟି ସେହି ଭାଷାରେ ପରିବର୍ତ୍ତିତ ହୋଇଯିବ।",
+                "counterSingle": "1 ଭାଷା ଚୟନ କରାଗଲା",
+                "counterPlural": "{count} ଭାଷା ଚୟନ କରାଗଲା",
+                "errorEmpty": "ଆଗକୁ ବଢ଼ିବା ପାଇଁ ଦୟାକରି ଅତି କମରେ ଗୋଟିଏ ଭାଷା ଚୟନ କରନ୍ତୁ।"
+            }
+        };
+
+        const checkboxes = document.querySelectorAll('.lang-checkbox');
+        const langCards = document.querySelectorAll('.lang-card');
+        const counterText = document.getElementById('counter-text');
+        const btnSelectAll = document.getElementById('btn-select-all');
+        const btnClearAll = document.getElementById('btn-clear-all');
+        const form = document.getElementById('language-form');
+        const activeLanguageInput = document.getElementById('input-active-language');
+
+        // UI Target Elements for dynamic translation
+        const uiBrandTitle = document.getElementById('ui-brand-title');
+        const uiBrandTagline = document.getElementById('ui-brand-tagline');
+        const uiStepBadge = document.getElementById('ui-step-badge');
+        const uiInstruction = document.getElementById('ui-instruction');
+        const uiActiveLabel = document.getElementById('ui-active-label');
+        const uiActivePill = document.getElementById('ui-active-pill');
+        const btnSubmitText = document.getElementById('btn-submit-text');
+        const uiFooterNote = document.getElementById('ui-footer-note');
+
+        let currentActiveLanguage = activeLanguageInput.value || "Telugu";
+
+        function applyLanguageToPage(langName) {
+            const t = TRANSLATIONS[langName] || TRANSLATIONS["English"];
+            currentActiveLanguage = langName;
+            activeLanguageInput.value = langName;
+
+            uiBrandTitle.textContent = t.brandTitle;
+            uiBrandTagline.innerHTML = t.brandTagline;
+            uiStepBadge.textContent = t.stepBadge;
+            uiInstruction.innerHTML = `${t.instruction}<br><strong id="ui-instruction-sub">${t.instructionSub}</strong>`;
+            uiActiveLabel.textContent = t.activeLabel;
+            
+            // Find native name
+            const matchingCard = document.querySelector(`.lang-card[data-lang="${langName}"]`);
+            const nativeName = matchingCard ? matchingCard.getAttribute('data-native') : langName;
+            uiActivePill.textContent = `${langName} (${nativeName})`;
+
+            btnSelectAll.textContent = t.selectAll;
+            btnClearAll.textContent = t.reset;
+            btnSubmitText.innerHTML = t.submitBtn;
+            uiFooterNote.textContent = t.footerNote;
+
+            // Highlight active view card
+            langCards.forEach(c => {
+                if (c.getAttribute('data-lang') === langName) {
+                    c.classList.add('active-view');
+                } else {
+                    c.classList.remove('active-view');
+                }
+            });
+
+            updateCounter();
+        }
+
+        function updateCounter() {
+            let checkedCount = 0;
+            checkboxes.forEach(cb => {
+                const card = cb.closest('.lang-card');
+                if (cb.checked) {
+                    checkedCount++;
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            });
+
+            const t = TRANSLATIONS[currentActiveLanguage] || TRANSLATIONS["English"];
+            if (checkedCount === 1) {
+                counterText.textContent = t.counterSingle;
+            } else {
+                counterText.textContent = t.counterPlural.replace('{count}', checkedCount);
+            }
+        }
+
+        // When user clicks anywhere on a language card
+        langCards.forEach(card => {
+            card.addEventListener('click', (e) => {
+                const langName = card.getAttribute('data-lang');
+                const cb = card.querySelector('.lang-checkbox');
+
+                // If user clicked card directly (not on the checkbox itself)
+                if (e.target !== cb) {
+                    cb.checked = !cb.checked;
+                }
+
+                // If card is checked, make this language the active page language immediately!
+                if (cb.checked) {
+                    applyLanguageToPage(langName);
+                } else {
+                    // If unchecked, switch active language to first remaining checked language
+                    const remainingChecked = document.querySelectorAll('.lang-checkbox:checked');
+                    if (remainingChecked.length > 0) {
+                        const nextLang = remainingChecked[0].closest('.lang-card').getAttribute('data-lang');
+                        applyLanguageToPage(nextLang);
+                    }
+                }
+
+                updateCounter();
+            });
+        });
+
+        btnSelectAll.addEventListener('click', () => {
+            checkboxes.forEach(cb => cb.checked = true);
+            updateCounter();
+        });
+
+        btnClearAll.addEventListener('click', () => {
+            checkboxes.forEach(cb => {
+                cb.checked = (cb.value === 'Telugu');
+            });
+            applyLanguageToPage("Telugu");
+            updateCounter();
+        });
+
+        form.addEventListener('submit', (e) => {
+            const hasChecked = Array.from(checkboxes).some(cb => cb.checked);
+            if (!hasChecked) {
+                e.preventDefault();
+                const t = TRANSLATIONS[currentActiveLanguage] || TRANSLATIONS["English"];
+                alert(t.errorEmpty);
+            }
+        });
+
+        // Initialize page translation on load
+        applyLanguageToPage(currentActiveLanguage);
+        updateCounter();
+    </script>
+</body>
+</html>

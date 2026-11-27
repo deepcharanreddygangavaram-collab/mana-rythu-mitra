@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Government Schemes</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 15px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 640px;
+        }
+
+        /* Top Header Card */
+        .header-card {
+            background: white;
+            padding: 24px 20px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e1eedd;
+            margin-bottom: 20px;
+        }
+
+        .brand-icon {
+            font-size: 2.2rem;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        h1 {
+            color: #24733b;
+            font-size: 1.6rem;
+            margin-bottom: 4px;
+        }
+
+        .page-subtitle {
+            color: #55755e;
+            font-size: 0.95rem;
+            margin-bottom: 16px;
+        }
+
+        /* Language Switcher Bar */
+        .lang-switcher-bar {
+            background: #f4faf4;
+            border: 1px solid #c9e4cd;
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+        }
+
+        .lang-switcher-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #37533c;
+        }
+
+        .lang-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .lang-pill {
+            background: white;
+            border: 1.5px solid #a8c8ad;
+            color: #1e6332;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            user-select: none;
+        }
+
+        .lang-pill:hover {
+            background: #eaf6ec;
+            border-color: #24733b;
+        }
+
+        .lang-pill.active {
+            background: #24733b;
+            color: white;
+            border-color: #24733b;
+            box-shadow: 0 2px 6px rgba(36, 115, 59, 0.25);
+        }
+
+        .change-lang-link {
+            color: #24733b;
+            text-decoration: underline;
+            font-weight: 700;
+        }
+
+        /* Schemes List */
+        .schemes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .scheme-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #d7e8d6;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .scheme-card:hover {
+            box-shadow: 0 8px 24px rgba(36, 115, 59, 0.12);
+        }
+
+        .scheme-header {
+            background: linear-gradient(135deg, #24733b, #1b5e2f);
+            color: white;
+            padding: 18px 20px;
+            position: relative;
+        }
+
+        .badge-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .gov-badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 12px;
+            backdrop-filter: blur(4px);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .active-badge {
+            background: #a7f3d0;
+            color: #065f46;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 12px;
+        }
+
+        .scheme-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 4px;
+        }
+
+        .scheme-dept {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .scheme-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .info-block {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .info-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #24733b;
+        }
+
+        .info-content {
+            font-size: 0.95rem;
+            line-height: 1.55;
+            color: #2c3e50;
+            background: #f9fdf9;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border-left: 3px solid #24733b;
+        }
+
+        .scheme-footer {
+            padding: 14px 20px 20px 20px;
+            border-top: 1px solid #edf5ed;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-apply {
+            flex: 1;
+            min-width: 180px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 12px 18px;
+            background: #24733b;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            transition: background 0.2s;
+        }
+
+        .btn-apply:hover {
+            background: #185228;
+        }
+
+        .btn-register-farmer {
+            padding: 12px 18px;
+            background: #eaf6ec;
+            color: #24733b;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            border: 1px solid #c9e4cd;
+            transition: background 0.2s;
+        }
+
+        .btn-register-farmer:hover {
+            background: #d8eedb;
+        }
+
+        .empty-schemes {
+            background: white;
+            padding: 40px 20px;
+            text-align: center;
+            border-radius: 16px;
+            border: 1px solid #e1eedd;
+        }
+
+        .bottom-actions {
+            margin-top: 24px;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .action-link {
+            display: inline-block;
+            color: #24733b;
+            font-weight: 700;
+            text-decoration: none;
+            font-size: 0.9rem;
+            padding: 8px 16px;
+            border-radius: 8px;
+            background: #eaf6ec;
+        }
+
+        .action-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <!-- Farmer Auth / Profile Header Bar -->
+        <div style="background: white; border-radius: 14px; padding: 12px 18px; margin-bottom: 16px; border: 1px solid #ddecde; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+            {% if is_logged_in %}
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 1.2rem;">👨‍🌾</span>
+                    <div>
+                        <span style="font-weight: 700; color: #1e6332;">నమస్కారం, {{ farmer_name }} గారు!</span>
+                        <div style="font-size: 0.8rem; color: #64748b;">
+                            📱 +91 {{ farmer_mobile }} {% if farmer_village %}| 📍 {{ farmer_village }}, {{ farmer_district }}{% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <a href="{% url 'crop_disease_detection' %}" style="color: #24733b; text-decoration: none; font-size: 0.82rem; font-weight: 700;">🔬 వ్యాధి పరీక్ష (Disease Detection)</a>
+                    <a href="{% url 'farmer_crops_list' %}" style="color: #24733b; text-decoration: none; font-size: 0.82rem; font-weight: 700;">🌱 నా పంటలు (My Crops)</a>
+                    <a href="{% url 'auth_options' %}" style="color: #24733b; text-decoration: none; font-size: 0.82rem; font-weight: 600;">పోర్టల్ (Portal)</a>
+                    <a href="{% url 'logout_farmer' %}" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 5px 12px; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 700;">లాగౌట్ (Logout)</a>
+                </div>
+            {% else %}
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: #475569;">
+                    <span>🌾 <strong>రైతు మిత్ర పోర్టల్</strong> (Rythu Mitra Portal)</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <a href="{% url 'login_farmer' %}" style="background: #24733b; color: white; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.82rem; font-weight: 700;">🔑 లాగిన్ (Login)</a>
+                    <a href="{% url 'register_farmer' %}" style="background: #eaf5eb; color: #1e6332; border: 1px solid #c9e4cd; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 0.82rem; font-weight: 700;">🌱 నమోదు (Register)</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Header Card -->
+        <div class="header-card">
+            <span class="brand-icon">🌾</span>
+            <h1 id="page-header-title">Government Schemes</h1>
+            <p class="page-subtitle" id="page-header-subtitle">Verified welfare and subsidy programs for farmers</p>
+
+            <!-- Language Switcher Bar -->
+            <div class="lang-switcher-bar">
+                <div class="lang-switcher-header">
+                    <span id="lang-bar-title">Active Scheme Language:</span>
+                    <a href="{% url 'select_language' %}" class="change-lang-link" id="link-change-lang">Change Languages</a>
+                </div>
+                <div class="lang-pills">
+                    {% for lang in selected_languages %}
+                        <button type="button" 
+                                class="lang-pill {% if lang == active_language %}active{% endif %}"
+                                data-lang="{{ lang }}">
+                            {{ lang }}
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Schemes Cards List -->
+        <div class="schemes-list">
+            {% for scheme in schemes %}
+                <div class="scheme-card" data-scheme-id="{{ scheme.id }}" data-scheme-name="{{ scheme.name }}">
+                    <!-- Header -->
+                    <div class="scheme-header">
+                        <div class="badge-row">
+                            <span class="gov-badge" id="gov-badge-{{ scheme.id }}">{{ scheme.get_government_display }}</span>
+                            <span class="active-badge" id="status-badge-{{ scheme.id }}">Active Scheme</span>
+                        </div>
+                        <h2 class="scheme-title" id="scheme-title-{{ scheme.id }}">{{ scheme.name }}</h2>
+                        <div class="scheme-dept" id="scheme-dept-{{ scheme.id }}">{{ scheme.department }}</div>
+                    </div>
+
+                    <!-- Body with details -->
+                    <div class="scheme-body">
+                        <!-- Benefits -->
+                        <div class="info-block">
+                            <div class="info-label">
+                                <span>💰</span> <span class="label-benefits">Financial Benefits</span>
+                            </div>
+                            <div class="info-content" id="scheme-benefits-{{ scheme.id }}">
+                                {{ scheme.benefits }}
+                            </div>
+                        </div>
+
+                        <!-- Eligibility -->
+                        <div class="info-block">
+                            <div class="info-label">
+                                <span>🎯</span> <span class="label-eligibility">Eligibility Criteria</span>
+                            </div>
+                            <div class="info-content" id="scheme-eligibility-{{ scheme.id }}">
+                                {{ scheme.eligibility }}
+                            </div>
+                        </div>
+
+                        <!-- Required Documents -->
+                        <div class="info-block">
+                            <div class="info-label">
+                                <span>📑</span> <span class="label-documents">Required Documents</span>
+                            </div>
+                            <div class="info-content" id="scheme-documents-{{ scheme.id }}">
+                                {{ scheme.required_documents }}
+                            </div>
+                        </div>
+
+                        <!-- Application Process -->
+                        <div class="info-block">
+                            <div class="info-label">
+                                <span>📝</span> <span class="label-process">How to Apply</span>
+                            </div>
+                            <div class="info-content" id="scheme-process-{{ scheme.id }}">
+                                {{ scheme.application_process }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Footer -->
+                    <div class="scheme-footer">
+                        {% if scheme.official_website %}
+                            <a href="{{ scheme.official_website }}" target="_blank" rel="noopener" class="btn-apply" id="btn-apply-{{ scheme.id }}">
+                                <span>Apply on Official Portal ↗</span>
+                            </a>
+                        {% endif %}
+                        <a href="{% url 'register_farmer' %}" class="btn-register-farmer" id="btn-reg-farmer-{{ scheme.id }}">
+                            Register for Alerts
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-schemes">
+                    <p>No active schemes found in the database.</p>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="bottom-actions">
+            <a href="{% url 'register_farmer' %}" class="action-link" id="btn-back-reg">&larr; Back to Registration</a>
+            <a href="{% url 'select_language' %}" class="action-link" id="btn-back-lang">Select Languages</a>
+        </div>
+    </div>
+
+    <!-- Multi-Language Scheme Translations Engine -->
+    <script>
+        // Dedicated dictionary for Schemes UI & Database Content
+        const SCHEME_TRANSLATIONS = {
+            "Telugu": {
+                "headerTitle": "🌾 ప్రభుత్వ పథకాలు (Government Schemes)",
+                "headerSubtitle": "రైతుల సంక్షేమం మరియు పెట్టుబడి సాయం కోసం అధికారిక పథకాలు",
+                "langBarTitle": "ప్రస్తుత పథకాల భాష:",
+                "changeLangLink": "భాషలను మార్చండి",
+                "labelBenefits": "ఆర్థిక ప్రయోజనాలు",
+                "labelEligibility": "అర్హత ప్రమాణాలు",
+                "labelDocuments": "అవసరమైన పత్రాలు",
+                "labelProcess": "దరఖాస్తు విధానం",
+                "govCentral": "కేంద్ర ప్రభుత్వం",
+                "govState": "ఆంధ్రప్రదేశ్ ప్రభుత్వం",
+                "statusActive": "యాక్టివ్ పథకం",
+                "btnApply": "అధికారిక పోర్టల్‌లో దరఖాస్తు చేయండి ↗",
+                "btnRegFarmer": "సమాచారం కోసం నమోదు చేయండి",
+                "btnBackReg": "← రైతు నమోదు పేజీకి వెళ్ళండి",
+                "btnBackLang": "భాషను మార్చండి",
+                // Specific Scheme Data: PM-KISAN
+                "PM Kisan Samman Nidhi": {
+                    "title": "పి.ఎమ్. కిసాన్ సమ్మాన్ నిధి (PM-KISAN)",
+                    "department": "వ్యవసాయం మరియు రైతు సంక్షేమ మంత్రిత్వ శాఖ, భారత ప్రభుత్వం",
+                    "benefits": "అర్హులైన రైతు కుటుంబాలకు సంవత్సరానికి ₹6,000 ఆర్థిక సహాయం నేరుగా బ్యాంక్ ఖాతాలో జమ. ప్రతి 4 నెలలకు ఒకసారి ₹2,000 చొప్పున మూడు విడతలలో చెల్లింపు.",
+                    "eligibility": "సాగు భూమి కలిగిన చిన్న మరియు సన్నకారు రైతు కుటుంబాలు (ప్రభుత్వ ఉద్యోగులు, అధిక ఆదాయ పన్ను చెల్లింపుదారులు మినహా).",
+                    "required_documents": "ఆధార్ కార్డు, బ్యాంక్ ఖాతా వివరాలు (ఆధార్ లింక్ మరియు DBT/NPCI ఎనేబుల్ అయి ఉండాలి), మరియు పట్టాదారు పాస్ పుస్తకం/రెవెన్యూ రికార్డులు.",
+                    "application_process": "అధికారిక పోర్టల్ (pmkisan.gov.in) ద్వారా 'New Farmer Registration' లేదా సమీప రైతు భరోసా కేంద్రం (RBK) / మీ-సేవా / CSC కేంద్రంలో దరఖాస్తు చేసుకోవచ్చు."
+                }
+            },
+            "English": {
+                "headerTitle": "🌾 Government Schemes for Farmers",
+                "headerSubtitle": "Verified welfare and financial subsidy programs for farmers",
+                "langBarTitle": "Active Scheme Language:",
+                "changeLangLink": "Change Languages",
+                "labelBenefits": "Financial Benefits",
+                "labelEligibility": "Eligibility Criteria",
+                "labelDocuments": "Required Documents",
+                "labelProcess": "How to Apply",
+                "govCentral": "Central Government",
+                "govState": "Andhra Pradesh Government",
+                "statusActive": "Active Scheme",
+                "btnApply": "Apply on Official Portal ↗",
+                "btnRegFarmer": "Register for Alerts",
+                "btnBackReg": "← Back to Registration",
+                "btnBackLang": "Select Languages",
+                "PM Kisan Samman Nidhi": {
+                    "title": "PM Kisan Samman Nidhi (PM-KISAN)",
+                    "department": "Department of Agriculture and Farmers Welfare, Ministry of Agriculture",
+                    "benefits": "Eligible landholding farmer families receive ₹6,000 per year, paid in three equal instalments of ₹2,000 every 4 months directly into their bank accounts.",
+                    "eligibility": "All landholding farmer families with cultivable land in their names, subject to standard exclusion criteria.",
+                    "required_documents": "Aadhaar Card, Bank Account details with Aadhaar seeding/DBT active, and Land ownership records (Pattadar Passbook).",
+                    "application_process": "Apply online at pmkisan.gov.in via 'New Farmer Registration' or through local Common Service Centres (CSC) / Agriculture offices."
+                }
+            },
+            "Hindi": {
+                "headerTitle": "🌾 किसानों के लिए सरकारी योजनाएं",
+                "headerSubtitle": "किसानों के कल्याण और सब्सिडी के लिए सरकार द्वारा सत्यापित योजनाएं",
+                "langBarTitle": "सक्रिय योजना भाषा:",
+                "changeLangLink": "भाषाएं बदलें",
+                "labelBenefits": "आर्थिक लाभ",
+                "labelEligibility": "पात्रता मानदंड",
+                "labelDocuments": "आवश्यक दस्तावेज़",
+                "labelProcess": "आवेदन कैसे करें",
+                "govCentral": "केंद्र सरकार",
+                "govState": "आंध्र प्रदेश सरकार",
+                "statusActive": "सक्रिय योजना",
+                "btnApply": "आधिकारिक पोर्टल पर आवेदन करें ↗",
+                "btnRegFarmer": "अलर्ट हेतु पंजीकरण करें",
+                "btnBackReg": "← किसान पंजीकरण पर वापस जाएं",
+                "btnBackLang": "भाषाएं चुनें",
+                "PM Kisan Samman Nidhi": {
+                    "title": "पीएम किसान सम्मान निधि (PM-KISAN)",
+                    "department": "कृषि एवं किसान कल्याण मंत्रालय, भारत सरकार",
+                    "benefits": "पात्र किसान परिवारों को प्रति वर्ष ₹6,000 की वित्तीय सहायता, ₹2,000 की तीन समान किस्तों में सीधे बैंक खाते में प्रदान की जाती है।",
+                    "eligibility": "खेती योग्य भूमि वाले सभी पात्र किसान परिवार, योजना के पात्रता नियमों के अधीन।",
+                    "required_documents": "आधार कार्ड, बैंक खाता विवरण (डीबीटी/आधार लिंक सक्रिय), और भूमि स्वामित्व दस्तावेज़ (खतौनी/पासबुक)।",
+                    "application_process": "आधिकारिक पीएम-किसान पोर्टल (pmkisan.gov.in) पर 'New Farmer Registration' विकल्प के माध्यम से या सीएससी केंद्र पर जाकर आवेदन करें।"
+                }
+            },
+            "Kannada": {
+                "headerTitle": "🌾 ರೈತರಿಗಾಗಿ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
+                "headerSubtitle": "ರೈತರ ಕಲ್ಯಾಣ ಮತ್ತು ಆರ್ಥಿಕ ಸಬ್ಸಿಡಿಗಾಗಿ ಅಧಿಕೃತ ಯೋಜನೆಗಳು",
+                "langBarTitle": "ಯೋಜನೆಯ ಭಾಷೆ:",
+                "changeLangLink": "ಭಾಷೆಗಳನ್ನು ಬದಲಾಯಿಸಿ",
+                "labelBenefits": "ಆರ್ಥಿಕ ಪ್ರಯೋಜನಗಳು",
+                "labelEligibility": "ಅರ್ಹತಾ ಮಾನದಂಡಗಳು",
+                "labelDocuments": "ಅಗತ್ಯ ದಾಖಲೆಗಳು",
+                "labelProcess": "ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ವಿಧಾನ",
+                "govCentral": "ಕೇಂದ್ರ ಸರ್ಕಾರ",
+                "govState": "ಆಂಧ್ರ ಪ್ರದೇಶ ಸರ್ಕಾರ",
+                "statusActive": "ಸಕ್ರಿಯ ಯೋಜನೆ",
+                "btnApply": "ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ ↗",
+                "btnRegFarmer": "ಮಾಹಿತಿಗಾಗಿ ನೋಂದಾಯಿಸಿ",
+                "btnBackReg": "← ನೋಂದಣಿಗೆ ಹಿಂತಿರುಗಿ",
+                "btnBackLang": "ಭಾಷೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+                "PM Kisan Samman Nidhi": {
+                    "title": "ಪಿ.ಎಂ. ಕಿಸಾನ್ ಸಮ್ಮಾನ್ ನಿಧಿ (PM-KISAN)",
+                    "department": "ಕೃಷಿ ಮತ್ತು ರೈತರ ಕಲ್ಯಾಣ ಸಚಿವಾಲಯ, ಭಾರತ ಸರ್ಕಾರ",
+                    "benefits": "ಅರ್ಹ ರೈತ ಕುಟುಂಬಗಳಿಗೆ ವರ್ಷಕ್ಕೆ ₹6,000 ಆರ್ಥಿಕ ನೆರವು, ಪ್ರತಿ 4 ತಿಂಗಳಿಗೊಮ್ಮೆ ₹2,000 ರಂತೆ 3 ಕಂತುಗಳಲ್ಲಿ ನೇರವಾಗಿ ಬ್ಯಾಂಕ್ ಖಾತೆಗೆ ಜಮಾ.",
+                    "eligibility": "ಕೃಷಿ ಯೋಗ್ಯ ಭೂಮಿ ಹೊಂದಿರುವ ಸಣ್ಣ ಮತ್ತು ಅತಿ ಸಣ್ಣ ರೈತ ಕುಟುಂಬಗಳು.",
+                    "required_documents": "ಆಧಾರ್ ಕಾರ್ಡ್, ಬ್ಯಾಂಕ್ ಖಾತೆ ವಿವರಗಳು (ಡಿಬಿಟಿ ಸಕ್ರಿಯ), ಮತ್ತು ಜಮೀನಿನ ಪಹಣಿ/ದಾಖಲೆಗಳು.",
+                    "application_process": "ಅಧಿಕೃತ pmkisan.gov.in ಪೋರ್ಟಲ್ ಅಥವಾ ಸಮೀಪದ ಸಿಎಸ್‌ಸಿ ಕೇಂದ್ರಗಳ ಮೂಲಕ ಅರ್ಜಿ ಸಲ್ಲಿಸಬಹುದು."
+                }
+            },
+            "Tamil": {
+                "headerTitle": "🌾 விவசாயிகளுக்கான அரசுத் திட்டங்கள்",
+                "headerSubtitle": "விவசாயிகளின் நலன் மற்றும் நிதியுதவிக்கான திட்டங்கள்",
+                "langBarTitle": "திட்டத்தின் மொழி:",
+                "changeLangLink": "மொழிகளை மாற்ற",
+                "labelBenefits": "நிதியுதவி நன்மைகள்",
+                "labelEligibility": "தகுதி வரம்புகள்",
+                "labelDocuments": "தேவையான ஆவணங்கள்",
+                "labelProcess": "விண்ணப்பிக்கும் முறை",
+                "govCentral": "மத்திய அரசு",
+                "govState": "ஆந்திரப் பிரதேச அரசு",
+                "statusActive": "செயலில் உள்ள திட்டம்",
+                "btnApply": "அதிகாரப்பூர்வ தளத்தில் விண்ணப்பிக்க ↗",
+                "btnRegFarmer": "பதிவு செய்க",
+                "btnBackReg": "← பதிவுக்கு திரும்புக",
+                "btnBackLang": "மொழிகளைத் தேர்ந்தெடுக்க",
+                "PM Kisan Samman Nidhi": {
+                    "title": "பிரதமர் கிசான் சம்மான் நிதி (PM-KISAN)",
+                    "department": "வேளாண்மை மற்றும் விவசாயிகள் நல அமைச்சகம், இந்திய அரசு",
+                    "benefits": "தகுதியுள்ள விவசாய குடும்பங்களுக்கு ஆண்டுக்கு ₹6,000 நிதியுதவி, 4 மாதங்களுக்கு ஒருமுறை ₹2,000 வீதம் 3 தவணைகளில் வங்கிக் கணக்கில் நேரடியாக செலுத்தப்படுகிறது.",
+                    "eligibility": "விவசாய நிலம் வைத்துள்ள தகுதியுள்ள விவசாய குடும்பங்கள்.",
+                    "required_documents": "ஆதார் அட்டை, வங்கி கணக்கு புத்தகம் (டிபிடி இணைக்கப்பட்டது), மற்றும் பட்டா/சிட்டா நில ஆவணங்கள்.",
+                    "application_process": "pmkisan.gov.in இணையதளம் வழியாக அல்லது பொது சேவை மையம் (CSC) மூலம் விண்ணப்பிக்கலாம்."
+                }
+            },
+            "Marathi": {
+                "headerTitle": "🌾 शेतकऱ्यांसाठी शासकीय योजना",
+                "headerSubtitle": "शेतकऱ्यांच्या कल्याणासाठी आणि अनुदानासाठी योजना",
+                "langBarTitle": "योजनेची भाषा:",
+                "changeLangLink": "भाषा बदला",
+                "labelBenefits": "आर्थिक लाभ",
+                "labelEligibility": "पात्रता निकष",
+                "labelDocuments": "आवश्यक कागदपत्रे",
+                "labelProcess": "अर्ज करण्याची पद्धत",
+                "govCentral": "केंद्र सरकार",
+                "govState": "आंध्र प्रदेश सरकार",
+                "statusActive": "सक्रिय योजना",
+                "btnApply": "अधिकृत पोर्टलवर अर्ज करा ↗",
+                "btnRegFarmer": "नोंदणी करा",
+                "btnBackReg": "← नोंदणीकडे परत जा",
+                "btnBackLang": "भाषा निवडा",
+                "PM Kisan Samman Nidhi": {
+                    "title": "पीएम किसान सन्मान निधी (PM-KISAN)",
+                    "department": "कृषी आणि शेतकरी कल्याण मंत्रालय, भारत सरकार",
+                    "benefits": "पात्र शेतकरी कुटुंबांना दरवर्षी ₹6,000 आर्थिक मदत, प्रत्येकी ₹2,000 च्या 3 हप्त्यांमध्ये थेट बँक खात्यात जमा.",
+                    "eligibility": "लागवडीयोग्य जमीन असणारी सर्व शेतकरी कुटुंबे.",
+                    "required_documents": "आधार कार्ड, बँक खाते पासबुक (डीबीटी सक्रिय), आणि जमिनीचा 7/12 किंवा 8-अ उतारा.",
+                    "application_process": "pmkisan.gov.in पोर्टलवर 'New Farmer Registration' द्वारे किंवा सीएससी केंद्रावर अर्ज करा."
+                }
+            },
+            "Malayalam": {
+                "headerTitle": "🌾 കർഷകർക്കുള്ള സർക്കാർ പദ്ധതികൾ",
+                "headerSubtitle": "കർഷകരുടെ ക്ഷേമത്തിനായുള്ള ഔദ്യോഗിക പദ്ധതികൾ",
+                "langBarTitle": "പദ്ധതിയുടെ ഭാഷ:",
+                "changeLangLink": "ഭാഷ മാറ്റുക",
+                "labelBenefits": "സാമ്പത്തിക ആനുകൂല്യങ്ങൾ",
+                "labelEligibility": "യോഗ്യതാ മാനദണ്ഡങ്ങൾ",
+                "labelDocuments": "ആവശ്യമായ രേഖകൾ",
+                "labelProcess": "അപേക്ഷിക്കേണ്ട വിധം",
+                "govCentral": "കേന്ദ്ര സർക്കാർ",
+                "govState": "ആന്ധ്രാപ്രദേശ് സർക്കാർ",
+                "statusActive": "സജീവ പദ്ധതി",
+                "btnApply": "പോർട്ടലിൽ അപേക്ഷിക്കുക ↗",
+                "btnRegFarmer": "രജിസ്റ്റർ ചെയ്യുക",
+                "btnBackReg": "← രജിസ്ട്രേഷനിലേക്ക് മടങ്ങുക",
+                "btnBackLang": "ഭാഷ തിരഞ്ഞെടുക്കുക",
+                "PM Kisan Samman Nidhi": {
+                    "title": "പി.എം. കിസാൻ സമ്മാൻ നിധി (PM-KISAN)",
+                    "department": "കൃഷി, കർഷക ക്ഷേമ മന്ത്രാലയം, ഭാരത സർക്കാർ",
+                    "benefits": "അർഹരായ കർഷക കുടുംബങ്ങൾക്ക് വർഷത്തിൽ ₹6,000 സാമ്പത്തിക സഹായം, ₹2,000 വീതം 3 ഗഡുക്കളായി നേരിട്ട് ബാങ്ക് അക്കൗണ്ടിലേക്ക് ലഭിക്കുന്നു.",
+                    "eligibility": "കൃഷിഭൂമിയുള്ള എല്ലാ അർഹരായ കർഷക കുടുംബങ്ങൾക്കും.",
+                    "required_documents": "ആധാർ കാർഡ്, ബാങ്ക് അക്കൗണ്ട് വിവരങ്ങൾ (ഡിബിടി പ്രവർത്തനക്ഷമം), ഭൂമിയുടെ രേഖകൾ.",
+                    "application_process": "pmkisan.gov.in പോർട്ടൽ വഴിയോ അക്ഷയ/സിഎസ്‌സി കേന്ദ്രങ്ങൾ വഴിയോ അപേക്ഷിക്കാം."
+                }
+            },
+            "Gujarati": {
+                "headerTitle": "🌾 ખેડૂતો માટે સરકારી યોજનાઓ",
+                "headerSubtitle": "ખેડૂતોના કલ્યાણ અને સહાય માટેની સત્તાવાર યોજનાઓ",
+                "langBarTitle": "યોજનાની ભાષા:",
+                "changeLangLink": "ભાષા બદલો",
+                "labelBenefits": "આર્થિક લાભ",
+                "labelEligibility": "પાત્રતાના માપદંડ",
+                "labelDocuments": "જરૂરી દસ્તાવેજો",
+                "labelProcess": "અરજી કેવી રીતે કરવી",
+                "govCentral": "કેન્દ્ર સરકાર",
+                "govState": "આંધ્રપ્રદેશ સરકાર",
+                "statusActive": "સક્રિય યોજના",
+                "btnApply": "સત્તાવાર પોર્ટલ પર અરજી કરો ↗",
+                "btnRegFarmer": "નોંધણી કરો",
+                "btnBackReg": "← નોંધણી પર પાછા જાઓ",
+                "btnBackLang": "ભાષા પસંદ કરો",
+                "PM Kisan Samman Nidhi": {
+                    "title": "પીએમ કિસાન સન્માન નિધિ (PM-KISAN)",
+                    "department": "કૃષિ અને ખેડૂત કલ્યાણ મંત્રાલય, ભારત સરકાર",
+                    "benefits": "પાત્ર ખેડૂત પરિવારોને વાર્ષિક ₹6,000 સહાય, ₹2,000 ના 3 સરખા હપ્તામાં સીધા બેંક ખાતામાં જમા.",
+                    "eligibility": "ખેતીલાયક જમીન ધરાવતા તમામ પાત્ર ખેડૂત પરિવારો.",
+                    "required_documents": "આધાર કાર્ડ, બેંક ખાતાની વિગતો (ડીબીટી લિંક), અને જમીનના 7/12 અને 8-અ દસ્તાવેજો.",
+                    "application_process": "pmkisan.gov.in પોર્ટલ અથવા નજીકના સીએસસી કેન્દ્ર દ્વારા અરજી કરી શકાય છે."
+                }
+            },
+            "Odia": {
+                "headerTitle": "🌾 କୃଷକମାନଙ୍କ ପାଇଁ ସରକାରୀ ଯୋଜନା",
+                "headerSubtitle": "ଚାଷୀ କଲ୍ୟାଣ ଏବଂ ଆର୍ଥିକ ସହାୟତା ପାଇଁ ଯୋଜନା",
+                "langBarTitle": "ଯୋଜନାର ଭାଷା:",
+                "changeLangLink": "ଭାଷା ବଦଳାନ୍ତୁ",
+                "labelBenefits": "ଆର୍ଥିକ ଲାଭ",
+                "labelEligibility": "ଯୋଗ୍ୟତା ମାନଦଣ୍ଡ",
+                "labelDocuments": "ଆବଶ୍ୟକୀୟ କାଗଜପତ୍ର",
+                "labelProcess": "କିପରି ଆବେଦନ କରିବେ",
+                "govCentral": "କେନ୍ଦ୍ର ସରକାର",
+                "govState": "ଆନ୍ଧ୍ରପ୍ରଦେଶ ସରକାର",
+                "statusActive": "ସକ୍ରିୟ ଯୋଜନା",
+                "btnApply": "ପୋର୍ଟାଲରେ ଆବେଦନ କରନ୍ତୁ ↗",
+                "btnRegFarmer": "ପଞ୍ଜୀକରଣ କରନ୍ତୁ",
+                "btnBackReg": "← ପଞ୍ଜୀକରଣକୁ ଫେରନ୍ତୁ",
+                "btnBackLang": "ଭାଷା ଚୟନ କରନ୍ତୁ",
+                "PM Kisan Samman Nidhi": {
+                    "title": "ପିଏମ୍ କିଷାନ ସମ୍ମାନ ନିଧି (PM-KISAN)",
+                    "department": "କୃଷି ଏବଂ କୃଷକ କଲ୍ୟାଣ ମନ୍ତ୍ରଣାଳୟ, ଭାରତ ସରକାର",
+                    "benefits": "ଯୋଗ୍ୟ କୃଷକ ପରିବାରକୁ ବାର୍ଷିକ ₹6,000 ସହାୟତା, 3ଟି କିସ୍ତିରେ ₹2,000 ଲେଖାଏଁ ସିଧାସଳଖ ବ୍ୟାଙ୍କ ଖାତାରେ ଜମା।",
+                    "eligibility": "ଚାଷଜମି ଥିବା ସମସ୍ତ ଯୋଗ୍ୟ କୃଷକ ପରିବାର।",
+                    "required_documents": "ଆଧାର କାର୍ଡ, ବ୍ୟାଙ୍କ ଖାତା ବିବରଣୀ (ଡିବିଟି ସକ୍ରିୟ), ଏବଂ ଜମି ପଟ୍ଟା/ଜମି ରସିଦ।",
+                    "application_process": "ଅଫିସିଆଲ୍ pmkisan.gov.in ପୋର୍ଟାଲ୍ କିମ୍ବା ସିଏସସି କେନ୍ଦ୍ର ମାଧ୍ୟମରେ ଆବେଦନ କରନ୍ତୁ।"
+                }
+            }
+        };
+
+        const pills = document.querySelectorAll('.lang-pill');
+        const pageHeaderTitle = document.getElementById('page-header-title');
+        const pageHeaderSubtitle = document.getElementById('page-header-subtitle');
+        const langBarTitle = document.getElementById('lang-bar-title');
+        const linkChangeLang = document.getElementById('link-change-lang');
+        const btnBackReg = document.getElementById('btn-back-reg');
+        const btnBackLang = document.getElementById('btn-back-lang');
+
+        function applySchemeLanguage(langName) {
+            const t = SCHEME_TRANSLATIONS[langName] || SCHEME_TRANSLATIONS["English"];
+
+            // Translate Header Elements
+            pageHeaderTitle.textContent = t.headerTitle;
+            pageHeaderSubtitle.textContent = t.headerSubtitle;
+            langBarTitle.textContent = t.langBarTitle;
+            linkChangeLang.textContent = t.changeLangLink;
+            if (btnBackReg) btnBackReg.textContent = t.btnBackReg;
+            if (btnBackLang) btnBackLang.textContent = t.btnBackLang;
+
+            // Translate Section Labels
+            document.querySelectorAll('.label-benefits').forEach(el => el.textContent = t.labelBenefits);
+            document.querySelectorAll('.label-eligibility').forEach(el => el.textContent = t.labelEligibility);
+            document.querySelectorAll('.label-documents').forEach(el => el.textContent = t.labelDocuments);
+            document.querySelectorAll('.label-process').forEach(el => el.textContent = t.labelProcess);
+
+            // Translate Scheme Cards
+            document.querySelectorAll('.scheme-card').forEach(card => {
+                const schemeId = card.getAttribute('data-scheme-id');
+                const schemeName = card.getAttribute('data-scheme-name');
+
+                const titleEl = document.getElementById(`scheme-title-${schemeId}`);
+                const deptEl = document.getElementById(`scheme-dept-${schemeId}`);
+                const benefitsEl = document.getElementById(`scheme-benefits-${schemeId}`);
+                const eligibilityEl = document.getElementById(`scheme-eligibility-${schemeId}`);
+                const documentsEl = document.getElementById(`scheme-documents-${schemeId}`);
+                const processEl = document.getElementById(`scheme-process-${schemeId}`);
+                const govBadge = document.getElementById(`gov-badge-${schemeId}`);
+                const statusBadge = document.getElementById(`status-badge-${schemeId}`);
+                const btnApply = document.getElementById(`btn-apply-${schemeId}`);
+                const btnReg = document.getElementById(`btn-reg-farmer-${schemeId}`);
+
+                if (govBadge) govBadge.textContent = t.govCentral;
+                if (statusBadge) statusBadge.textContent = t.statusActive;
+                if (btnApply) btnApply.textContent = t.btnApply;
+                if (btnReg) btnReg.textContent = t.btnRegFarmer;
+
+                // Match specific scheme translation if available
+                const schemeData = t[schemeName] || t["PM Kisan Samman Nidhi"];
+                if (schemeData) {
+                    if (titleEl) titleEl.textContent = schemeData.title;
+                    if (deptEl) deptEl.textContent = schemeData.department;
+                    if (benefitsEl) benefitsEl.textContent = schemeData.benefits;
+                    if (eligibilityEl) eligibilityEl.textContent = schemeData.eligibility;
+                    if (documentsEl) documentsEl.textContent = schemeData.required_documents;
+                    if (processEl) processEl.textContent = schemeData.application_process;
+                }
+            });
+
+            // Update Pill UI
+            pills.forEach(p => {
+                if (p.getAttribute('data-lang') === langName) {
+                    p.classList.add('active');
+                } else {
+                    p.classList.remove('active');
+                }
+            });
+        }
+
+        // Add Click listeners for instant language switching
+        pills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                const selectedLang = pill.getAttribute('data-lang');
+                applySchemeLanguage(selectedLang);
+            });
+        });
+
+        // Initialize with default or server language
+        const currentActive = "{{ active_language|default:'Telugu' }}";
+        applySchemeLanguage(currentActive);
+    </script>
+</body>
+</html>

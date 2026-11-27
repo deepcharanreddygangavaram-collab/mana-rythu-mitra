@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Sell Your Crop (పంట విక్రయం)</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        /* Pickup Location Options */
+        .pickup-options-container {
+            background: #f8fbf8;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+
+        .pickup-options-title {
+            font-weight: 700;
+            color: #24733b;
+            font-size: 0.98rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pickup-option-card {
+            background: white;
+            border: 1.5px solid #ddecde;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .pickup-option-card:hover {
+            border-color: #24733b;
+        }
+
+        .pickup-option-card.selected {
+            border-color: #24733b;
+            background: #f0fdf4;
+            box-shadow: 0 2px 8px rgba(36, 115, 59, 0.12);
+        }
+
+        .pickup-option-radio {
+            margin-top: 3px;
+        }
+
+        .pickup-option-content h4 {
+            font-size: 0.92rem;
+            color: #1f2937;
+            margin-bottom: 3px;
+        }
+
+        .pickup-option-content p {
+            font-size: 0.82rem;
+            color: #4b5563;
+            line-height: 1.35;
+        }
+
+        /* Leaflet Pickup Map Box */
+        .pickup-map-container {
+            display: none;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed #cbd5e1;
+        }
+
+        #pickup-map {
+            width: 100%;
+            height: 260px;
+            border-radius: 10px;
+            border: 1px solid #c9e4cd;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .map-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn-current-location {
+            background: #24733b;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+        }
+
+        .btn-current-location:hover {
+            background: #1b5e2f;
+        }
+
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 9px 34px 9px 12px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: white;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #24733b;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6b7280;
+            pointer-events: none;
+        }
+
+        .search-results-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            z-index: 1000;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            margin-top: 4px;
+        }
+
+        .search-result-item {
+            padding: 9px 12px;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            line-height: 1.3;
+        }
+
+        .search-result-item:hover {
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .map-instructions {
+            font-size: 0.8rem;
+            color: #555;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .map-status-pill {
+            background: #eef7ee;
+            color: #1e6332;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.76rem;
+        }
+
+        /* Top Farmer Profile Bar */
+        .profile-bar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .farmer-info-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .farmer-avatar {
+            font-size: 1.5rem;
+        }
+
+        .farmer-name-text {
+            font-weight: 700;
+            color: #1e6332;
+            font-size: 0.95rem;
+        }
+
+        .farmer-subtext {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .profile-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small-link {
+            color: #24733b;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
+        .btn-small-link:hover {
+            text-decoration: underline;
+        }
+
+        .btn-small-logout {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        /* Main Form Card */
+        .form-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 28px 24px;
+            box-shadow: 0 4px 18px rgba(36, 115, 59, 0.08);
+            border: 1px solid #ddecde;
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .card-icon {
+            font-size: 2.4rem;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        h1.page-title {
+            color: #1e6332;
+            font-size: 1.55rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .page-subtitle {
+            color: #55755e;
+            font-size: 0.9rem;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #b91c1c;
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            display: block;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #1e6332;
+            margin-bottom: 6px;
+        }
+
+        .label-hint {
+            font-weight: 400;
+            color: #64748b;
+            font-size: 0.78rem;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background: #fafdfa;
+            color: #1f2937;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.15);
+            background: #ffffff;
+        }
+
+        /* Photo Upload Container */
+        .photo-upload-box {
+            border: 2px dashed #b5dbba;
+            border-radius: 14px;
+            padding: 18px;
+            text-align: center;
+            background: #f7fbf8;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .photo-upload-box:hover {
+            border-color: #24733b;
+            background: #eef7f0;
+        }
+
+        .photo-buttons-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-photo-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: #eaf5eb;
+            color: #1e6332;
+            border: 1px solid #c9e4cd;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-photo-action:hover {
+            background: #dcf0de;
+        }
+
+        #image-preview-container {
+            display: none;
+            margin-top: 14px;
+            text-align: center;
+        }
+
+        #image-preview {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 10px;
+            border: 1px solid #c9e4cd;
+            object-fit: contain;
+        }
+
+        .btn-remove-preview {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 0.8rem;
+            color: #b91c1c;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* Submit Button */
+        .btn-submit {
+            width: 100%;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(36, 115, 59, 0.25);
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover {
+            background: #1b5e2f;
+        }
+
+        .btn-submit:active {
+            transform: scale(0.99);
+        }
+
+        .nav-footer {
+            margin-top: 20px;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            font-size: 0.88rem;
+        }
+
+        .nav-footer a {
+            color: #24733b;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .nav-footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Farmer Profile Bar -->
+        <div class="profile-bar">
+            <div class="farmer-info-left">
+                <span class="farmer-avatar">👨‍🌾</span>
+                <div>
+                    <div class="farmer-name-text">{{ farmer.name }} గారు</div>
+                    <div class="farmer-subtext">📱 +91 {{ farmer.mobile }} | 📍 {{ farmer.village }}, {{ farmer.district }}</div>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <a href="{% url 'farmer_my_listings' %}" class="btn-small-link">నా లిస్టింగులు (My Listings)</a>
+                <a href="{% url 'farmer_best_offers_dashboard' %}" class="btn-small-link">💰 ఆఫర్లు (Offers)</a>
+                <a href="{% url 'logout_farmer' %}" class="btn-small-logout">లాగౌట్</a>
+            </div>
+        </div>
+
+        <!-- Sell Crop Form Card -->
+        <div class="form-card">
+            <div class="card-header">
+                <span class="card-icon">🌾</span>
+                <h1 class="page-title">Sell Your Crop</h1>
+                <p class="page-subtitle">పంట విక్రయం కోసం లిస్టింగ్ సృష్టించండి</p>
+            </div>
+
+            {% if error %}
+                <div class="alert-error">
+                    ⚠️ {{ error }}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'sell_crop' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- Crop Selection -->
+                <div class="form-group">
+                    <label for="crop_choice">
+                        Select Crop (పంటను ఎంచుకోండి) *
+                    </label>
+                    <select id="crop_choice" name="crop_choice" onchange="toggleCustomCropInput(this.value)" required>
+                        {% if registered_crops %}
+                            <optgroup label="🌱 Registered Crops (మీరు నమోదు చేసుకున్న పంటలు)">
+                                {% for rc in registered_crops %}
+                                    <option value="{{ rc.id }}">{{ rc.crop_name }} ({{ rc.land_area|default:'' }} {{ rc.area_unit }})</option>
+                                {% endfor %}
+                            </optgroup>
+                        {% endif %}
+                        <option value="custom" {% if not registered_crops %}selected{% endif %}>+ ఇతర పంట పేరు రాయండి (Enter Custom Crop)</option>
+                    </select>
+                </div>
+
+                <!-- Custom Crop Name Input -->
+                <div class="form-group" id="custom_crop_group" style="{% if registered_crops %}display: none;{% endif %}">
+                    <label for="custom_crop_name">
+                        Crop Name (పంట పేరు) *
+                    </label>
+                    <input type="text" id="custom_crop_name" name="custom_crop_name" 
+                           placeholder="e.g., వరి (Paddy), మిర్చి (Chilli), పత్తి (Cotton)">
+                </div>
+
+                <!-- Quantity & Unit -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="quantity">
+                            Quantity Available (పరిమాణం) *
+                        </label>
+                        <input type="number" step="0.01" min="0.01" id="quantity" name="quantity" 
+                               placeholder="e.g., 50" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="quantity_unit">
+                            Unit (కొలత ప్రమాణం) *
+                        </label>
+                        <select id="quantity_unit" name="quantity_unit" required>
+                            {% for code, label in quantity_unit_choices %}
+                                <option value="{{ code }}" {% if code == 'quintal' %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Expected Price Per Unit -->
+                <div class="form-group">
+                    <label for="expected_price">
+                        Expected Price per Unit in ₹ (మీరు ఆశిస్తున్న ధర - ప్రతి యూనిట్‌కు) *
+                    </label>
+                    <input type="number" step="0.01" min="0.01" id="expected_price" name="expected_price" 
+                           placeholder="e.g., 2400 (రూపాయలు)" required>
+                </div>
+
+                <!-- Quality Grade & Harvest Date -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="quality_grade">
+                            Quality / Grade (నాణ్యత)
+                            <span class="label-hint">(Optional)</span>
+                        </label>
+                        <input type="text" id="quality_grade" name="quality_grade" 
+                               placeholder="e.g., Grade A, FAQ, Organic">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="harvest_date">
+                            Availability Date (అందుబాటు తేదీ)
+                            <span class="label-hint">(Optional)</span>
+                        </label>
+                        <input type="date" id="harvest_date" name="harvest_date">
+                    </div>
+                </div>
+
+                <!-- Pickup Location Options (Instamart & Instafarm style) -->
+                <div class="pickup-options-container">
+                    <div class="pickup-options-title">
+                        <span>📍</span>
+                        <span>పంట పికప్ లొకేషన్ ఎంపిక (Crop Pickup Location)</span>
+                    </div>
+
+                    <!-- Option 1: Use Farmer Saved Profile Location -->
+                    <label class="pickup-option-card {% if farmer.has_location %}selected{% endif %}" id="card-opt-saved">
+                        <input type="radio" name="pickup_location_type" value="saved" class="pickup-option-radio"
+                               id="radio-opt-saved" {% if farmer.has_location %}checked{% endif %} onchange="togglePickupMode(this.value)">
+                        <div class="pickup-option-content">
+                            <h4>నా ప్రొఫైల్ లొకేషన్ ఉపయోగించండి (Use Saved Profile Location)</h4>
+                            <p>
+                                {% if farmer.has_location %}
+                                    🏡 <strong>సేవ్ చేసిన లొకేషన్:</strong> {{ farmer.village }}, {{ farmer.district }}, {{ farmer.state }}
+                                    (అక్షాంశం: {{ farmer.latitude|floatformat:4 }}, {{ farmer.longitude|floatformat:4 }})
+                                {% else %}
+                                    ⚠️ మీరు ఇంకా ప్రొఫైల్‌లో లొకేషన్ పిన్ చేయలేదు. క్రింది 'Pin a Different Pickup Location' ఎంపికను ఎంచుకోండి.
+                                {% endif %}
+                            </p>
+                        </div>
+                    </label>
+
+                    <!-- Option 2: Pin a distinct Pickup Location (Farm / Warehouse) -->
+                    <label class="pickup-option-card {% if not farmer.has_location %}selected{% endif %}" id="card-opt-custom">
+                        <input type="radio" name="pickup_location_type" value="custom" class="pickup-option-radio"
+                               id="radio-opt-custom" {% if not farmer.has_location %}checked{% endif %} onchange="togglePickupMode(this.value)">
+                        <div class="pickup-option-content">
+                            <h4>వేరే పొలం లేదా గోదాము స్థానాన్ని పిన్ చేయండి (Pin Different Farm / Warehouse)</h4>
+                            <p>పంట నిల్వ ఉన్న నిర్దిష్ట పొలం, కల్లం లేదా గోదాము లొకేషన్‌ను మ్యాప్‌లో పిన్ చేయండి. (మీ ప్రొఫైల్ లొకేషన్ మారదు).</p>
+                        </div>
+                    </label>
+
+                    <!-- Custom Pickup Map Box -->
+                    <div class="pickup-map-container" id="pickup-map-container" style="{% if not farmer.has_location %}display: block;{% endif %}">
+                        <div class="map-section-header">
+                            <span style="font-weight: 600; font-size: 0.88rem; color: #1e6332;">మ్యాప్‌లో పికప్ స్థానాన్ని పిన్ చేయండి:</span>
+                            <button type="button" class="btn-current-location" onclick="getUserCurrentLocation()">
+                                <span id="loc-icon">🎯</span>
+                                <span id="loc-btn-text">Use Current Location</span>
+                            </button>
+                        </div>
+
+                        <!-- Place Search -->
+                        <div class="search-wrapper">
+                            <input type="text" class="search-input" id="map-search-input"
+                                   placeholder="పికప్ గ్రామం, మండలం లేదా ల్యాండ్‌మార్క్ వెతకండి..."
+                                   oninput="handlePlaceSearch(this.value)">
+                            <span class="search-icon">🔍</span>
+                            <div class="search-results-dropdown" id="search-dropdown"></div>
+                        </div>
+
+                        <!-- Leaflet Map -->
+                        <div id="pickup-map"></div>
+
+                        <div class="map-instructions">
+                            <span>💡 పిన్‌ను పికప్ పొలం లేదా గోదాము వద్దకు జరపండి (Drag pin to location)</span>
+                            <span class="map-status-pill" id="map-status-text">Ready to Pin</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hidden Pickup Coordinates -->
+                <input type="hidden" id="pickup-latitude" name="pickup_latitude" value="{% if farmer.has_location %}{{ farmer.latitude }}{% endif %}">
+                <input type="hidden" id="pickup-longitude" name="pickup_longitude" value="{% if farmer.has_location %}{{ farmer.longitude }}{% endif %}">
+
+                <!-- Location Fields -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="state">State (రాష్ట్రం) *</label>
+                        <input type="text" id="state" name="state" value="{{ farmer.state }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="district">District (జిల్లా) *</label>
+                        <input type="text" id="district" name="district" value="{{ farmer.district }}" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="market_location">
+                            Village / Local Mandi Location (గ్రామం లేదా మార్కెట్ యార్డ్) *
+                        </label>
+                        <input type="text" id="market_location" name="market_location" 
+                               value="{{ farmer.village }}" placeholder="e.g., Tenali Mandi / Village" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pickup_pincode">
+                            Pickup PIN Code (పిన్ కోడ్ - ఐచ్ఛికం)
+                        </label>
+                        <input type="text" id="pickup_pincode" name="pickup_pincode" 
+                               value="{{ farmer.pincode|default:'' }}" placeholder="e.g., 522201">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="pickup_address">
+                        Detailed Farm / Warehouse Landmark (నిర్దిష్ట పొలం లేదా గోదాము చిరునామా)
+                        <span class="label-hint">(Optional)</span>
+                    </label>
+                    <input type="text" id="pickup_address" name="pickup_address" 
+                           value="{{ farmer.address|default:'' }}" placeholder="Field survey no, canal side, warehouse name...">
+                </div>
+
+                <!-- Optional Crop Photo -->
+                <div class="form-group">
+                    <label>
+                        Crop Photo (పంట ఫోటో - ఐచ్ఛికం)
+                        <span class="label-hint">(JPG, PNG, WEBP max 5MB)</span>
+                    </label>
+
+                    <input type="file" id="crop_photo_camera" name="crop_photo" accept="image/*" capture="environment" style="display: none;" onchange="previewSelectedImage(this)">
+                    <input type="file" id="crop_photo_gallery" name="crop_photo" accept="image/*" style="display: none;" onchange="previewSelectedImage(this)">
+
+                    <div class="photo-upload-box">
+                        <span style="font-size: 1.8rem;">📸</span>
+                        <p style="font-size: 0.88rem; color: #55755e; margin: 4px 0;">పంట లేదా ధాన్యం ఫోటో జోడించండి</p>
+                        <div class="photo-buttons-row">
+                            <button type="button" class="btn-photo-action" onclick="document.getElementById('crop_photo_camera').click()">
+                                📷 ఫోటో తీయండి (Camera)
+                            </button>
+                            <button type="button" class="btn-photo-action" onclick="document.getElementById('crop_photo_gallery').click()">
+                                📁 గ్యాలరీ (Upload)
+                            </button>
+                        </div>
+
+                        <div id="image-preview-container">
+                            <img id="image-preview" src="#" alt="Crop Preview">
+                            <div>
+                                <span class="btn-remove-preview" onclick="removeImagePreview()">❌ ఫోటో తొలగించండి</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit">
+                    📢 పంటను మార్కెట్‌లో లిస్ట్ చేయండి (List Crop for Sale)
+                </button>
+            </form>
+
+            <div class="nav-footer">
+                <a href="{% url 'farmer_my_listings' %}">← నా లిస్టింగులు (My Listings)</a>
+                <a href="{% url 'marketplace_browse' %}">మార్కెట్‌ప్లేస్ చూడండి (Browse Marketplace)</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleCustomCropInput(value) {
+            const group = document.getElementById('custom_crop_group');
+            const customInput = document.getElementById('custom_crop_name');
+            if (value === 'custom') {
+                group.style.display = 'block';
+                customInput.required = true;
+                customInput.focus();
+            } else {
+                group.style.display = 'none';
+                customInput.required = false;
+            }
+        }
+
+        function previewSelectedImage(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('image-preview');
+                    const container = document.getElementById('image-preview-container');
+                    preview.src = e.target.result;
+                    container.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function removeImagePreview() {
+            document.getElementById('crop_photo_camera').value = '';
+            document.getElementById('crop_photo_gallery').value = '';
+            document.getElementById('image-preview').src = '#';
+            document.getElementById('image-preview-container').style.display = 'none';
+        }
+    </script>
+
+    <!-- Leaflet Pickup Map Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let farmerHasLoc = {% if farmer.has_location %}true{% else %}false{% endif %};
+        let fLat = parseFloat("{{ farmer.latitude|default:'' }}");
+        let fLon = parseFloat("{{ farmer.longitude|default:'' }}");
+        let defLat = (!isNaN(fLat) && fLat !== 0) ? fLat : 16.3067;
+        let defLon = (!isNaN(fLon) && fLon !== 0) ? fLon : 80.4365;
+
+        let pickupMap = null;
+        let pickupMarker = null;
+
+        function initPickupMap() {
+            if (pickupMap) return;
+
+            pickupMap = L.map('pickup-map').setView([defLat, defLon], farmerHasLoc ? 14 : 9);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(pickupMap);
+
+            const pinIcon = L.icon({
+                iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+                shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+
+            pickupMarker = L.marker([defLat, defLon], {
+                draggable: true,
+                icon: pinIcon
+            }).addTo(pickupMap);
+
+            pickupMarker.on('dragend', function() {
+                const pos = pickupMarker.getLatLng();
+                fetchPickupReverseGeocode(pos.lat, pos.lng);
+            });
+
+            pickupMap.on('click', function(e) {
+                pickupMarker.setLatLng(e.latlng);
+                fetchPickupReverseGeocode(e.latlng.lat, e.latlng.lng);
+            });
+        }
+
+        function togglePickupMode(val) {
+            const mapContainer = document.getElementById('pickup-map-container');
+            const cardSaved = document.getElementById('card-opt-saved');
+            const cardCustom = document.getElementById('card-opt-custom');
+
+            if (val === 'custom') {
+                cardCustom.classList.add('selected');
+                cardSaved.classList.remove('selected');
+                mapContainer.style.display = 'block';
+                setTimeout(() => {
+                    initPickupMap();
+                    if (pickupMap) pickupMap.invalidateSize();
+                }, 100);
+            } else {
+                cardSaved.classList.add('selected');
+                cardCustom.classList.remove('selected');
+                mapContainer.style.display = 'none';
+
+                // Reset to farmer's saved coordinates & address
+                if (farmerHasLoc) {
+                    document.getElementById('pickup-latitude').value = fLat.toFixed(6);
+                    document.getElementById('pickup-longitude').value = fLon.toFixed(6);
+                    document.getElementById('state').value = "{{ farmer.state }}";
+                    document.getElementById('district').value = "{{ farmer.district }}";
+                    document.getElementById('market_location').value = "{{ farmer.village }}";
+                    document.getElementById('pickup_pincode').value = "{{ farmer.pincode|default:'' }}";
+                    document.getElementById('pickup_address').value = "{{ farmer.address|default:'' }}";
+                }
+            }
+        }
+
+        function fetchPickupReverseGeocode(lat, lon) {
+            document.getElementById('map-status-text').innerText = "Fetching address...";
+            
+            fetch(`/api/reverse-geocode/?lat=${lat}&lon=${lon}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('map-status-text').innerText = `Pinned: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                        document.getElementById('pickup-latitude').value = lat.toFixed(6);
+                        document.getElementById('pickup-longitude').value = lon.toFixed(6);
+
+                        if (data.state) document.getElementById('state').value = data.state;
+                        if (data.district) document.getElementById('district').value = data.district;
+                        if (data.village) document.getElementById('market_location').value = data.village;
+                        if (data.pincode) document.getElementById('pickup_pincode').value = data.pincode;
+                        if (data.address && !document.getElementById('pickup_address').value) {
+                            document.getElementById('pickup_address').value = data.address;
+                        }
+
+                        pickupMarker.bindPopup(`<b>Pickup Location:</b><br>${data.village || ''}, ${data.district || ''}`).openPopup();
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('map-status-text').innerText = `Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                    document.getElementById('pickup-latitude').value = lat.toFixed(6);
+                    document.getElementById('pickup-longitude').value = lon.toFixed(6);
+                });
+        }
+
+        function getUserCurrentLocation() {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser.");
+                return;
+            }
+
+            const btnText = document.getElementById('loc-btn-text');
+            const btnIcon = document.getElementById('loc-icon');
+            btnText.innerText = "Locating...";
+            btnIcon.innerText = "⏳";
+
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    btnText.innerText = "Use Current Location";
+                    btnIcon.innerText = "🎯";
+
+                    if (!pickupMap) initPickupMap();
+                    pickupMap.flyTo([lat, lon], 15);
+                    pickupMarker.setLatLng([lat, lon]);
+                    fetchPickupReverseGeocode(lat, lon);
+                },
+                function() {
+                    btnText.innerText = "Use Current Location";
+                    btnIcon.innerText = "🎯";
+                    alert("Location access was denied or unavailable.");
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        let searchTimer = null;
+        function handlePlaceSearch(query) {
+            clearTimeout(searchTimer);
+            const dropdown = document.getElementById('search-dropdown');
+            
+            if (!query || query.trim().length < 2) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            searchTimer = setTimeout(() => {
+                fetch(`/api/search-location/?q=${encodeURIComponent(query.trim())}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success && data.results && data.results.length > 0) {
+                            dropdown.innerHTML = '';
+                            data.results.forEach(item => {
+                                const div = document.createElement('div');
+                                div.className = 'search-result-item';
+                                div.innerHTML = `<strong>${item.name || item.village || 'Place'}</strong> <small style="color: #64748b;">${item.display_name}</small>`;
+                                div.onclick = function() {
+                                    selectSearchResult(item);
+                                };
+                                dropdown.appendChild(div);
+                            });
+                            dropdown.style.display = 'block';
+                        } else {
+                            dropdown.style.display = 'none';
+                        }
+                    })
+                    .catch(() => {
+                        dropdown.style.display = 'none';
+                    });
+            }, 350);
+        }
+
+        function selectSearchResult(item) {
+            document.getElementById('search-dropdown').style.display = 'none';
+            document.getElementById('map-search-input').value = item.display_name;
+
+            const lat = item.latitude;
+            const lon = item.longitude;
+
+            if (!pickupMap) initPickupMap();
+            pickupMap.flyTo([lat, lon], 14);
+            pickupMarker.setLatLng([lat, lon]);
+            fetchPickupReverseGeocode(lat, lon);
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.search-wrapper')) {
+                document.getElementById('search-dropdown').style.display = 'none';
+            }
+        });
+
+        // Initialize custom map if opened with custom mode selected
+        if (!farmerHasLoc) {
+            setTimeout(initPickupMap, 200);
+        }
+    </script>
+</body>
+</html>

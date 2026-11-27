@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Registered Crops</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 580px;
+        }
+
+        /* Top Farmer Profile Bar */
+        .profile-bar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .farmer-info-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .farmer-avatar {
+            font-size: 1.5rem;
+        }
+
+        .farmer-name-text {
+            font-weight: 700;
+            color: #1e6332;
+            font-size: 0.95rem;
+        }
+
+        .farmer-subtext {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .profile-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-small-link {
+            color: #24733b;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .btn-small-link:hover {
+            text-decoration: underline;
+        }
+
+        .btn-small-logout {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        /* Header Card */
+        .header-card {
+            background: #ffffff;
+            padding: 24px 22px;
+            border-radius: 18px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+            border: 1px solid #ddecde;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        .brand-icon {
+            font-size: 2.2rem;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        h1.page-title {
+            color: #24733b;
+            font-size: 1.55rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .page-subtitle {
+            color: #55755e;
+            font-size: 0.92rem;
+            margin-bottom: 16px;
+        }
+
+        /* Add Crop Primary Action */
+        .action-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 14px;
+            border-top: 1px solid #f1f5f1;
+        }
+
+        .crop-count-badge {
+            background: #eaf5eb;
+            color: #1e6332;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            border: 1px solid #c9e4cd;
+        }
+
+        .btn-add-crop {
+            background: #24733b;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 3px 10px rgba(36, 115, 59, 0.25);
+            transition: all 0.2s ease;
+        }
+
+        .btn-add-crop:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        /* Crops List */
+        .crops-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .crop-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1.5px solid #d9edd8;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .crop-card:hover {
+            box-shadow: 0 6px 18px rgba(36, 115, 59, 0.1);
+            border-color: #a8d5ad;
+        }
+
+        .crop-card-header {
+            background: #f4faf4;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e5f3e5;
+        }
+
+        .crop-name-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #1e6332;
+        }
+
+        .crop-badge-active {
+            background: #dcfce7;
+            color: #15803d;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 12px;
+            border: 1px solid #bbf7d0;
+            text-transform: uppercase;
+        }
+
+        .crop-card-body {
+            padding: 16px 18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .detail-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .detail-value {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .crop-card-footer {
+            padding: 10px 18px;
+            background: #fafdfa;
+            border-top: 1px solid #f1f5f1;
+            font-size: 0.78rem;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Empty State */
+        .empty-state {
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1.5px dashed #c9e4cd;
+            padding: 40px 24px;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .empty-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #24733b;
+            margin-bottom: 6px;
+        }
+
+        .empty-desc {
+            font-size: 0.9rem;
+            color: #64748b;
+            max-width: 380px;
+            margin: 0 auto 20px auto;
+            line-height: 1.45;
+        }
+
+        /* Bottom Links */
+        .footer-nav {
+            text-align: center;
+            padding-top: 16px;
+            border-top: 1px solid #ddecde;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .footer-nav a {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .footer-nav a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <!-- Top Farmer Profile Bar -->
+        <div class="profile-bar">
+            <div class="farmer-info-left">
+                <span class="farmer-avatar">👨‍🌾</span>
+                <div>
+                    <div class="farmer-name-text">నమస్కారం, {{ farmer.name }} గారు!</div>
+                    <div class="farmer-subtext">
+                        📱 +91 {{ farmer.mobile }}
+                        {% if farmer.village %}
+                            | 📍 {{ farmer.village }}, {{ farmer.district }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <a href="{% url 'farmer_buyer_requirements' %}" class="btn-small-link" style="font-weight: 700;">📋 కొనుగోలుదారుల అవసరాలు (Buyer Demand)</a>
+                <a href="{% url 'farmer_profile' %}" class="btn-small-link" style="font-weight: 700;">📍 లొకేషన్ (Location)</a>
+                <a href="{% url 'sell_crop' %}" class="btn-small-link" style="font-weight: 700;">🌾 పంట విక్రయం (Sell Crop)</a>
+                <a href="{% url 'farmer_best_offers_dashboard' %}" class="btn-small-link" style="font-weight: 700;">💰 ఉత్తమ ఆఫర్లు (Best Offers)</a>
+                <a href="{% url 'marketplace_browse' %}" class="btn-small-link">🛒 మార్కెట్ (Market)</a>
+                <a href="{% url 'crop_disease_detection' %}" class="btn-small-link" style="font-weight: 700;">🔬 వ్యాధి పరీక్ష (Disease Detection)</a>
+                <a href="{% url 'auth_options' %}" class="btn-small-link">పోర్టల్ (Portal)</a>
+                <a href="{% url 'logout_farmer' %}" class="btn-small-logout">లాగౌట్</a>
+            </div>
+        </div>
+
+        <!-- Header Card -->
+        <div class="header-card">
+            <span class="brand-icon">🌱</span>
+            <h1 class="page-title">Registered Crops (నమోదైన పంటలు)</h1>
+            <p class="page-subtitle">
+                Crops currently registered for <strong>{{ farmer.name }}</strong>
+            </p>
+
+            <div class="action-row">
+                <span class="crop-count-badge">
+                    🌾 Total Crops: <strong>{{ crops_count }}</strong>
+                </span>
+                <a href="{% url 'add_farmer_crop' %}" class="btn-add-crop">
+                    <span>+</span>
+                    <span>Add Another Crop (మరొక పంటను నమోదు చేయండి)</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Crops List Section -->
+        {% if crops %}
+            <div class="crops-list">
+                {% for crop in crops %}
+                    <div class="crop-card">
+                        <!-- Card Header -->
+                        <div class="crop-card-header">
+                            <div class="crop-name-title">
+                                <span>🌱</span>
+                                <span>{{ crop.crop_name }}</span>
+                            </div>
+                            <span class="crop-badge-active">Growing</span>
+                        </div>
+
+                        <!-- Card Body with required fields -->
+                        <div class="crop-card-body">
+                            <!-- Land Area & Unit -->
+                            <div class="detail-item">
+                                <span class="detail-label">Land Area (విస్తీర్ణం)</span>
+                                <span class="detail-value">
+                                    {% if crop.land_area %}
+                                        {{ crop.land_area }} {{ crop.area_unit }}
+                                    {% else %}
+                                        <span style="color: #94a3b8; font-weight: normal;">Not specified</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+
+                            <!-- Area Unit -->
+                            <div class="detail-item">
+                                <span class="detail-label">Unit (ప్రమాణం)</span>
+                                <span class="detail-value">{{ crop.area_unit }}</span>
+                            </div>
+
+                            <!-- Sowing Date -->
+                            <div class="detail-item">
+                                <span class="detail-label">Sowing Date (విత్తిన తేదీ)</span>
+                                <span class="detail-value">
+                                    {% if crop.sowing_date %}
+                                        📅 {{ crop.sowing_date|date:"d M Y" }}
+                                    {% else %}
+                                        <span style="color: #94a3b8; font-weight: normal;">Not specified</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+
+                            <!-- Farmer Name -->
+                            <div class="detail-item">
+                                <span class="detail-label">Farmer (రైతు)</span>
+                                <span class="detail-value">{{ crop.farmer.name }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Card Footer -->
+                        <div class="crop-card-footer">
+                            <span>🕒 Registered on: {{ crop.created_date|date:"d M Y, h:i A" }}</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <!-- Empty State when no crops are registered yet -->
+            <div class="empty-state">
+                <span class="empty-icon">🌾</span>
+                <div class="empty-title">మీరు ఇంకా ఏ పంటలను నమోదు చేయలేదు</div>
+                <p class="empty-desc">
+                    You haven't registered any crops yet. Add the crops you are currently growing to keep track of your agriculture activities.
+                </p>
+                <a href="{% url 'add_farmer_crop' %}" class="btn-add-crop">
+                    <span>+</span>
+                    <span>Add Your Crop (పంటను నమోదు చేయండి) &rarr;</span>
+                </a>
+            </div>
+        {% endif %}
+
+        <!-- Footer Navigation Links -->
+        <div class="footer-nav">
+            <a href="{% url 'add_farmer_crop' %}">
+                ➕ Add Another Crop (మరొక పంటను నమోదు చేయండి)
+            </a>
+            <a href="{% url 'schemes_list' %}">
+                🏛️ View Government Schemes (ప్రభుత్వ సంక్షేమ పథకాలు) &rarr;
+            </a>
+            <a href="{% url 'auth_options' %}" style="color: #64748b; font-weight: 500;">
+                &larr; Back to Portal (పోర్టల్‌కి తిరిగి వెళ్లండి)
+            </a>
+        </div>
+    </div>
+</body>
+</html>

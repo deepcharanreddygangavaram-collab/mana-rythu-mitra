@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Login or Register</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+
+        .portal-card {
+            background: #ffffff;
+            border-radius: 22px;
+            width: 100%;
+            max-width: 520px;
+            padding: 34px 28px;
+            box-shadow: 0 10px 30px rgba(36, 115, 59, 0.08);
+            border: 1px solid #ddecde;
+        }
+
+        /* Branding Section */
+        .brand-section {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .brand-icon {
+            font-size: 2.8rem;
+            display: inline-block;
+            margin-bottom: 6px;
+        }
+
+        h1 {
+            color: #24733b;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .tagline {
+            color: #55755e;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        /* Language Switcher Bar */
+        .lang-switcher-container {
+            background: #f4faf4;
+            border: 1px solid #c9e4cd;
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 22px;
+        }
+
+        .lang-switcher-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            color: #46604a;
+            font-weight: 600;
+        }
+
+        .lang-change-link {
+            color: #24733b;
+            text-decoration: underline;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        .lang-change-link:hover {
+            color: #144923;
+        }
+
+        .lang-pills-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .lang-pill-btn {
+            background: #ffffff;
+            border: 1.5px solid #a8c8ad;
+            color: #1e6332;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .lang-pill-btn:hover {
+            background: #eaf6ec;
+            border-color: #24733b;
+        }
+
+        .lang-pill-btn.active {
+            background: #24733b;
+            color: #ffffff;
+            border-color: #24733b;
+            box-shadow: 0 2px 6px rgba(36, 115, 59, 0.25);
+        }
+
+        /* Instruction prompt */
+        .prompt-text {
+            text-align: center;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 20px;
+        }
+
+        /* Option Cards Container */
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .option-card {
+            background: #ffffff;
+            border: 1.5px solid #d9edd8;
+            border-radius: 16px;
+            padding: 20px 22px;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            position: relative;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        }
+
+        .option-card:hover {
+            transform: translateY(-2px);
+            border-color: #24733b;
+            box-shadow: 0 8px 24px rgba(36, 115, 59, 0.15);
+            background: #fafdfa;
+        }
+
+        .card-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .icon-and-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-icon {
+            font-size: 1.8rem;
+            line-height: 1;
+            width: 44px;
+            height: 44px;
+            background: #eaf5eb;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-title {
+            color: #1e6332;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .badge-pill {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .badge-new {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .badge-existing {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .card-description {
+            color: #4b5563;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            margin-bottom: 14px;
+        }
+
+        .card-action-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #24733b;
+            padding-top: 8px;
+            border-top: 1px dashed #e1ecd9;
+        }
+
+        .option-card:hover .card-action-btn {
+            color: #134e26;
+        }
+
+        /* Logged-in Banner if already logged in */
+        .logged-in-banner {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 20px;
+            font-size: 0.88rem;
+            color: #065f46;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .logged-in-banner strong {
+            color: #047857;
+        }
+
+        .btn-small-logout {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        /* Footer Link */
+        .footer-nav {
+            text-align: center;
+            padding-top: 12px;
+            border-top: 1px solid #edf5ed;
+        }
+
+        .schemes-link {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.92rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .schemes-link:hover {
+            text-decoration: underline;
+            color: #144923;
+        }
+    </style>
+</head>
+<body>
+    <div class="portal-card">
+        <!-- Brand Header -->
+        <div class="brand-section">
+            <span class="brand-icon">🌾</span>
+            <h1 id="ui-brand-title">రైతు మిత్ర (Rythu Mitra)</h1>
+            <p class="tagline" id="ui-brand-tagline">మీ వ్యవసాయ సహచరుడు • Agriculture Portal</p>
+        </div>
+
+        <!-- Language Switcher Bar -->
+        <div class="lang-switcher-container">
+            <div class="lang-switcher-top">
+                <span id="ui-switch-label">పేజీ భాషను మార్చండి:</span>
+                <a href="{% url 'select_language' %}" class="lang-change-link" id="ui-change-link">భాషలను మార్చండి</a>
+            </div>
+            <div class="lang-pills-row" id="lang-pills-row">
+                {% for lang in selected_languages %}
+                    <button type="button" 
+                            class="lang-pill-btn {% if lang == active_language %}active{% endif %}"
+                            data-lang="{{ lang }}">
+                        {{ lang }}
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if is_logged_in %}
+        <div class="logged-in-banner">
+            <div>
+                <span>🌾 నమస్కారం, <strong>{{ farmer_name }}</strong>!</span>
+            </div>
+            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <a href="{% url 'sell_crop' %}" style="color: #065f46; font-weight: 700; text-decoration: underline;">🌾 పంట విక్రయం (Sell Crop)</a>
+                <a href="{% url 'farmer_best_offers_dashboard' %}" style="color: #065f46; font-weight: 700; text-decoration: underline;">💰 ఉత్తమ ఆఫర్లు (Best Offers)</a>
+                <a href="{% url 'marketplace_browse' %}" style="color: #065f46; font-weight: 700; text-decoration: underline;">🛒 మార్కెట్ (Market)</a>
+                <a href="{% url 'crop_disease_detection' %}" style="color: #065f46; font-weight: 700; text-decoration: underline;">🔬 వ్యాధి పరీక్ష (Disease Detection)</a>
+                <a href="{% url 'farmer_crops_list' %}" style="color: #065f46; font-weight: 700; text-decoration: underline;">🌱 నా పంటలు (My Crops)</a>
+                <a href="{% url 'schemes_list' %}" style="color: #065f46; font-weight: 700; text-decoration: underline;">పథకాలు</a>
+                <a href="{% url 'logout_farmer' %}" class="btn-small-logout">లాగౌట్</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <p class="prompt-text" id="ui-prompt">దయచేసి క్రింది ఎంపికలలో ఒకదాన్ని ఎంచుకోండి:</p>
+
+        <!-- 2 Main Options: Register or Login -->
+        <div class="options-grid">
+            <!-- Option 1: Register (New Farmer) -->
+            <a href="{% url 'register_farmer' %}" class="option-card" id="card-register">
+                <div class="card-header-row">
+                    <div class="icon-and-title">
+                        <div class="card-icon">🌱</div>
+                        <div class="card-title" id="title-register">కొత్త రైతు నమోదు</div>
+                    </div>
+                    <span class="badge-pill badge-new" id="badge-register">కొత్త రైతు</span>
+                </div>
+                <p class="card-description" id="desc-register">
+                    మీరు మొదటిసారి వచ్చినట్లయితే మీ వివరాలు (పేరు, గ్రామం, జిల్లా) నమోదు చేసుకోండి.
+                </p>
+                <div class="card-action-btn">
+                    <span id="btn-text-register">నమోదు ప్రారంభించండి (Register Now)</span>
+                    <span>&rarr;</span>
+                </div>
+            </a>
+
+            <!-- Option 2: Login (Existing Farmer) -->
+            <a href="{% url 'login_farmer' %}" class="option-card" id="card-login">
+                <div class="card-header-row">
+                    <div class="icon-and-title">
+                        <div class="card-icon">🔑</div>
+                        <div class="card-title" id="title-login">రైతు లాగిన్</div>
+                    </div>
+                    <span class="badge-pill badge-existing" id="badge-login">ఖాతా ఉందా?</span>
+                </div>
+                <p class="card-description" id="desc-login">
+                    ఇప్పటికే నమోదైన రైతులు మీ మొబైల్ నంబర్ మరియు OTP తో సులభంగా లాగిన్ అవ్వండి.
+                </p>
+                <div class="card-action-btn">
+                    <span id="btn-text-login">మొబైల్ & OTP తో లాగిన్ (Login with OTP)</span>
+                    <span>&rarr;</span>
+                </div>
+            </a>
+        </div>
+
+        <!-- Buyer Marketplace Portal Section -->
+        <div style="background: #f8faf8; border: 1.5px solid #ddecde; border-radius: 16px; padding: 16px; margin-top: 18px; text-align: center;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px;">
+                <span style="font-size: 1.3rem;">🏢</span>
+                <span style="font-weight: 700; color: #1e6332; font-size: 0.95rem;">వ్యాపారి & కొనుగోలుదారు పోర్టల్ (Buyer Portal)</span>
+            </div>
+            <p style="font-size: 0.82rem; color: #64748b; margin-bottom: 10px;">
+                రైతుల నుండి నేరుగా పంటలను కొనుగోలు చేయడానికి లేదా ధరల ఆఫర్లను సమర్పించడానికి:
+            </p>
+            <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                <a href="{% url 'marketplace_browse' %}" style="background: #24733b; color: #ffffff; padding: 7px 14px; border-radius: 8px; text-decoration: none; font-size: 0.82rem; font-weight: 700;">
+                    🛒 పంటల మార్కెట్ (Marketplace)
+                </a>
+                <a href="{% url 'buyer_login' %}" style="background: #ffffff; color: #24733b; border: 1px solid #24733b; padding: 7px 14px; border-radius: 8px; text-decoration: none; font-size: 0.82rem; font-weight: 700;">
+                    వ్యాపారి లాగిన్ (Buyer Login)
+                </a>
+                <a href="{% url 'buyer_register' %}" style="background: #ffffff; color: #0369a1; border: 1px solid #bae6fd; padding: 7px 14px; border-radius: 8px; text-decoration: none; font-size: 0.82rem; font-weight: 700;">
+                    కొత్త వ్యాపారి నమోదు (Register)
+                </a>
+            </div>
+        </div>
+
+        <!-- Footer Link directly to Schemes and Disease Detection -->
+        <div class="footer-nav" style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
+            <a href="{% url 'crop_disease_detection' %}" class="schemes-link" style="justify-content: center;">
+                <span>🔬</span> <span>పంట వ్యాధి పరీక్ష (Crop Disease Detection) &rarr;</span>
+            </a>
+            <a href="{% url 'schemes_list' %}" class="schemes-link" id="ui-schemes-link" style="justify-content: center;">
+                <span>🏛️</span> <span id="ui-schemes-text">ప్రభుత్వ సంక్షేమ పథకాలను చూడండి (View Schemes) &rarr;</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Multi-Language Translations for Portal Choice Page -->
+    <script>
+        const PORTAL_TRANSLATIONS = {
+            "Telugu": {
+                "brandTitle": "రైతు మిత్ర (Rythu Mitra)",
+                "brandTagline": "మీ నమ్మకమైన వ్యవసాయ సహచరుడు",
+                "switchLabel": "పేజీ భాషను మార్చండి:",
+                "changeLink": "భాషలను మార్చండి",
+                "prompt": "దయచేసి క్రింది ఎంపికలలో ఒకదాన్ని ఎంచుకోండి:",
+                "titleRegister": "కొత్త రైతు నమోదు",
+                "badgeRegister": "కొత్త రైతు",
+                "descRegister": "మీరు మొదటిసారి వచ్చినట్లయితే మీ వివరాలు (పేరు, గ్రామం, జిల్లా) నమోదు చేసుకోండి.",
+                "btnRegister": "నమోదు ప్రారంభించండి (Register Now)",
+                "titleLogin": "రైతు లాగిన్",
+                "badgeLogin": "ఖాతా ఉందా?",
+                "descLogin": "ఇప్పటికే నమోదైన రైతులు మీ మొబైల్ నంబర్ మరియు OTP తో సులభంగా లాగిన్ అవ్వండి.",
+                "btnLogin": "మొబైల్ & OTP తో లాగిన్ (Login with OTP)",
+                "schemesText": "ప్రభుత్వ సంక్షేమ పథకాలను చూడండి (View Schemes) →"
+            },
+            "English": {
+                "brandTitle": "Rythu Mitra",
+                "brandTagline": "Your Farming Companion & Advisory",
+                "switchLabel": "Switch Page Language:",
+                "changeLink": "Change Languages",
+                "prompt": "Please choose an option to proceed:",
+                "titleRegister": "New Farmer Registration",
+                "badgeRegister": "New Farmer",
+                "descRegister": "First time here? Register your farmer profile (Name, Village, District) to get started.",
+                "btnRegister": "Register as New Farmer",
+                "titleLogin": "Farmer Login",
+                "badgeLogin": "Already Registered?",
+                "descLogin": "Already registered? Log in seamlessly using your 10-digit mobile number and OTP.",
+                "btnLogin": "Login with Mobile & OTP",
+                "schemesText": "View Government Schemes directly →"
+            },
+            "Hindi": {
+                "brandTitle": "रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपका विश्वसनीय कृषि साथी",
+                "switchLabel": "पृष्ठ की भाषा बदलें:",
+                "changeLink": "भाषाएं बदलें",
+                "prompt": "कृपया आगे बढ़ने के लिए एक विकल्प चुनें:",
+                "titleRegister": "नया किसान पंजीकरण",
+                "badgeRegister": "नया किसान",
+                "descRegister": "यदि आप पहली बार आए हैं, तो अपना विवरण (नाम, गाँव, जिला) दर्ज करके पंजीकरण करें।",
+                "btnRegister": "नया पंजीकरण शुरू करें",
+                "titleLogin": "किसान लॉगिन",
+                "badgeLogin": "खाता है?",
+                "descLogin": "पहले से पंजीकृत किसान अपने मोबाइल नंबर और OTP से तुरंत लॉगिन करें।",
+                "btnLogin": "मोबाइल और OTP से लॉगिन करें",
+                "schemesText": "सरकारी कल्याणकारी योजनाएं देखें →"
+            },
+            "Kannada": {
+                "brandTitle": "ರೈತು ಮಿತ್ರ (Rythu Mitra)",
+                "brandTagline": "ನಿಮ್ಮ ವಿಶ್ವಾಸಾರ್ಹ ಕೃಷಿ ಸಂಗಾತಿ",
+                "switchLabel": "ಪುಟದ ಭಾಷೆಯನ್ನು ಬದಲಾಯಿಸಿ:",
+                "changeLink": "ಭಾಷೆಗಳನ್ನು ಬದಲಾಯಿಸಿ",
+                "prompt": "ಮುಂದುವರಿಯಲು ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಆಯ್ಕೆಗಳಲ್ಲಿ ಒಂದನ್ನು ಆರಿಸಿ:",
+                "titleRegister": "ಹೊಸ ರೈತರ ನೋಂದಣಿ",
+                "badgeRegister": "ಹೊಸ ರೈತ",
+                "descRegister": "ನೀವು ಮೊದಲ ಬಾರಿಗೆ ಭೇಟಿ ನೀಡುತ್ತಿದ್ದರೆ ನಿಮ್ಮ ವಿವರಗಳನ್ನು ನೋಂದಾಯಿಸಿಕೊಳ್ಳಿ.",
+                "btnRegister": "ಹೊಸ ನೋಂದಣಿ ಪ್ರಾರಂಭಿಸಿ",
+                "titleLogin": "ರೈತರ ಲಾಗಿನ್",
+                "badgeLogin": "ಖಾತೆಯಿದೆಯೇ?",
+                "descLogin": "ಈಗಾಗಲೇ ನೋಂದಾಯಿತ ರೈತರು ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು OTP ಮೂಲಕ ಲಾಗಿನ್ ಆಗಿ.",
+                "btnLogin": "ಮೊಬೈಲ್ ಮತ್ತು OTP ಮೂಲಕ ಲಾಗಿನ್",
+                "schemesText": "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ನೇರವಾಗಿ ವೀಕ್ಷಿಸಿ →"
+            },
+            "Tamil": {
+                "brandTitle": "ரைத்து மித்ரா (Rythu Mitra)",
+                "brandTagline": "உங்கள் விவசாய துணை",
+                "switchLabel": "பக்க மொழியை மாற்றவும்:",
+                "changeLink": "மொழிகளை மாற்றவும்",
+                "prompt": "தொடர கீழே உள்ள விருப்பங்களில் ஒன்றைத் தேர்ந்தெடுக்கவும்:",
+                "titleRegister": "புதிய விவசாயி பதிவு",
+                "badgeRegister": "புதிய விவசாயி",
+                "descRegister": "முதல் முறையாக வருகிறீர்களா? உங்கள் விவரங்களை பதிவு செய்து தொடங்கவும்.",
+                "btnRegister": "புதிய பதிவைத் தொடங்கவும்",
+                "titleLogin": "விவசாயி உள்நுழைவு",
+                "badgeLogin": "பதிவு செய்தவரா?",
+                "descLogin": "ஏற்கனவே பதிவு செய்த விவசாயிகள் மொபைல் எண் மற்றும் OTP மூலம் உள்நுழையவும்.",
+                "btnLogin": "மொபைல் & OTP மூலம் உள்நுழைக",
+                "schemesText": "அரசு நலத்திட்டங்களை நேரடியாக பார்க்கவும் →"
+            },
+            "Marathi": {
+                "brandTitle": "रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपला कृषी साथीदार",
+                "switchLabel": "पृष्ठ भाषा बदला:",
+                "changeLink": "भाषा बदला",
+                "prompt": "कृपया पुढे जाण्यासाठी एक पर्याय निवडा:",
+                "titleRegister": "नवीन शेतकरी नोंदणी",
+                "badgeRegister": "नवीन शेतकरी",
+                "descRegister": "प्रथमच आला असाल तर आपले नाव, गाव व जिल्हा नोंदवून खाते तयार करा.",
+                "btnRegister": "नवीन नोंदणी सुरू करा",
+                "titleLogin": "शेतकरी लॉगिन",
+                "badgeLogin": "आधीच खाते आहे?",
+                "descLogin": "नोंदणीकृत शेतकरी आपल्या मोबाईल क्रमांक आणि OTP ने त्वरित लॉगिन करा.",
+                "btnLogin": "मोबाईल व OTP द्वारे लॉगिन",
+                "schemesText": "सरकारी कृषी योजना थेट पहा →"
+            },
+            "Malayalam": {
+                "brandTitle": "റൈതു മിത്ര (Rythu Mitra)",
+                "brandTagline": "നിങ്ങളുടെ കർഷക കൂട്ടുകാരൻ",
+                "switchLabel": "പേജ് ഭാഷ മാറ്റുക:",
+                "changeLink": "ഭാഷ മാറ്റുക",
+                "prompt": "തുടരുന്നതിന് ദയവായി ഒരു ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക:",
+                "titleRegister": "പുതിയ കർഷക രജിസ്ട്രേഷൻ",
+                "badgeRegister": "പുതിയ കർഷകൻ",
+                "descRegister": "ആദ്യമായാണോ? പേര്, ഗ്രാമം, ജില്ല എന്നീ വിവരങ്ങൾ നൽകി രജിസ്റ്റർ ചെയ്യുക.",
+                "btnRegister": "രജിസ്ട്രേഷൻ ആരംഭിക്കുക",
+                "titleLogin": "കർഷക ലോഗിൻ",
+                "badgeLogin": "അക്കൗണ്ട് ഉണ്ടോ?",
+                "descLogin": "രജിസ്റ്റർ ചെയ്ത കർഷകർക്ക് മൊബൈൽ നമ്പറും OTP യും വഴി എളുപ്പത്തിൽ ലോഗിൻ ചെയ്യാം.",
+                "btnLogin": "മൊബൈൽ & OTP വഴി ലോഗിൻ",
+                "schemesText": "സർക്കാർ ക്ഷേമപദ്ധതികൾ കാണുക →"
+            },
+            "Gujarati": {
+                "brandTitle": "રૈતુ મિત્ર (Rythu Mitra)",
+                "brandTagline": "તમારો વિશ્વસનીય કૃષિ સાથી",
+                "switchLabel": "પૃષ્ઠ ભાષા બદલો:",
+                "changeLink": "ભાષાઓ બદલો",
+                "prompt": "કૃપા કરીને આગળ વધવા માટે એક વિકલ્પ પસંદ કરો:",
+                "titleRegister": "નવી ખેડૂત નોંધણી",
+                "badgeRegister": "નવા ખેડૂત",
+                "descRegister": "જો તમે પહેલીવાર આવ્યા છો, તો તમારી વિગતો નોંધીને શરૂ કરો.",
+                "btnRegister": "નવી નોંધણી શરૂ કરો",
+                "titleLogin": "ખેડૂત લૉગિન",
+                "badgeLogin": "ખાતું છે?",
+                "descLogin": "પહેલેથી નોંધાયેલા ખેડૂતો તમારા મોબાઇલ નંબર અને OTP થી લૉગિન કરો.",
+                "btnLogin": "મોબાઇલ અને OTP થી લૉગિન",
+                "schemesText": "સરકારી યોજનાઓ સીધી જુઓ →"
+            },
+            "Odia": {
+                "brandTitle": "ରୈତୁ ମିତ୍ର (Rythu Mitra)",
+                "brandTagline": "ଆପଣଙ୍କ ବିଶ୍ୱସ୍ତ କୃଷି ସାଥୀ",
+                "switchLabel": "ପୃଷ୍ଠା ଭାଷା ବଦଳାନ୍ତୁ:",
+                "changeLink": "ଭାଷା ବଦଳାନ୍ତୁ",
+                "prompt": "ଆଗକୁ ବଢ଼ିବା ପାଇଁ ଦୟାକରି ଏକ ବିକଳ୍ପ ଚୟନ କରନ୍ତୁ:",
+                "titleRegister": "ନୂତନ କୃଷକ ପଞ୍ଜୀକରଣ",
+                "badgeRegister": "ନୂତନ କୃଷକ",
+                "descRegister": "ଯଦି ଆପଣ ପ୍ରଥମ ଥର ଆସିଛନ୍ତି, ତେବେ ଆପଣଙ୍କ ବିବରଣୀ ପ୍ରବେଶ କରି ପଞ୍ଜୀକରଣ କରନ୍ତୁ।",
+                "btnRegister": "ନୂତନ ପଞ୍ଜୀକରଣ ଆରମ୍ଭ କରନ୍ତୁ",
+                "titleLogin": "କୃଷକ ଲଗଇନ୍",
+                "badgeLogin": "ପୂର୍ବରୁ ପଞ୍ଜୀକୃତ?",
+                "descLogin": "ପୂର୍ବରୁ ପଞ୍ଜୀକୃତ କୃଷକ ନିଜ ମୋବାଇଲ୍ ନମ୍ବର ଏବଂ OTP ଦ୍ୱାରା ଲଗଇନ୍ କରନ୍ତୁ।",
+                "btnLogin": "ମୋବାଇଲ୍ & OTP ଦ୍ୱାରା ଲଗଇନ୍",
+                "schemesText": "ସରକାରୀ ଯୋଜନା ସିଧାସଳଖ ଦେଖନ୍ତୁ →"
+            }
+        };
+
+        const pills = document.querySelectorAll('.lang-pill-btn');
+        const uiBrandTitle = document.getElementById('ui-brand-title');
+        const uiBrandTagline = document.getElementById('ui-brand-tagline');
+        const uiSwitchLabel = document.getElementById('ui-switch-label');
+        const uiChangeLink = document.getElementById('ui-change-link');
+        const uiPrompt = document.getElementById('ui-prompt');
+        const titleRegister = document.getElementById('title-register');
+        const badgeRegister = document.getElementById('badge-register');
+        const descRegister = document.getElementById('desc-register');
+        const btnTextRegister = document.getElementById('btn-text-register');
+        const titleLogin = document.getElementById('title-login');
+        const badgeLogin = document.getElementById('badge-login');
+        const descLogin = document.getElementById('desc-login');
+        const btnTextLogin = document.getElementById('btn-text-login');
+        const uiSchemesText = document.getElementById('ui-schemes-text');
+
+        function applyPortalLanguage(langName) {
+            const t = PORTAL_TRANSLATIONS[langName] || PORTAL_TRANSLATIONS["English"];
+
+            if (uiBrandTitle) uiBrandTitle.textContent = t.brandTitle;
+            if (uiBrandTagline) uiBrandTagline.textContent = t.brandTagline;
+            if (uiSwitchLabel) uiSwitchLabel.textContent = t.switchLabel;
+            if (uiChangeLink) uiChangeLink.textContent = t.changeLink;
+            if (uiPrompt) uiPrompt.textContent = t.prompt;
+
+            if (titleRegister) titleRegister.textContent = t.titleRegister;
+            if (badgeRegister) badgeRegister.textContent = t.badgeRegister;
+            if (descRegister) descRegister.textContent = t.descRegister;
+            if (btnTextRegister) btnTextRegister.textContent = t.btnRegister;
+
+            if (titleLogin) titleLogin.textContent = t.titleLogin;
+            if (badgeLogin) badgeLogin.textContent = t.badgeLogin;
+            if (descLogin) descLogin.textContent = t.descLogin;
+            if (btnTextLogin) btnTextLogin.textContent = t.btnLogin;
+
+            if (uiSchemesText) uiSchemesText.textContent = t.schemesText;
+
+            // Highlight active pill
+            pills.forEach(p => {
+                if (p.getAttribute('data-lang') === langName) {
+                    p.classList.add('active');
+                } else {
+                    p.classList.remove('active');
+                }
+            });
+        }
+
+        pills.forEach(p => {
+            p.addEventListener('click', () => {
+                const lang = p.getAttribute('data-lang');
+                applyPortalLanguage(lang);
+            });
+        });
+
+        // Initialize with default or server language
+        const currentActive = "{{ active_language|default:'Telugu' }}";
+        applyPortalLanguage(currentActive);
+    </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Registration Successful</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f7ed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            padding: 35px 25px;
+            border-radius: 18px;
+            text-align: center;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e1eedd;
+        }
+        .icon { font-size: 3.2rem; margin-bottom: 8px; display: inline-block; }
+        h1 { color: #24733b; font-size: 1.65rem; margin-bottom: 6px; }
+        p { color: #555; font-size: 0.95rem; line-height: 1.5; margin-bottom: 8px; }
+        .lang-pill {
+            display: inline-block;
+            background: #eaf6ec;
+            color: #1e6332;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 8px 0 16px 0;
+            border: 1px solid #c9e4cd;
+        }
+        .schemes-banner {
+            background: #f4faf4;
+            border: 1px solid #c9e4cd;
+            border-radius: 12px;
+            padding: 14px;
+            margin: 16px 0 20px 0;
+            text-align: left;
+        }
+        .schemes-banner h4 {
+            color: #24733b;
+            font-size: 1rem;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .schemes-banner p {
+            color: #4b5563;
+            font-size: 0.86rem;
+            margin-bottom: 10px;
+        }
+        .btn-view-schemes {
+            display: block;
+            width: 100%;
+            padding: 11px;
+            background: #24733b;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 700;
+            text-align: center;
+            font-size: 0.95rem;
+            transition: background 0.2s;
+        }
+        .btn-view-schemes:hover { background: #1b5e2f; }
+        .home-link {
+            display: inline-block;
+            color: #6b7280;
+            font-size: 0.85rem;
+            text-decoration: none;
+            margin-top: 10px;
+        }
+        .home-link:hover { text-decoration: underline; color: #24733b; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <span class="icon">🌾</span>
+        <h1>నమోదు విజయవంతమైంది!</h1>
+        <p><strong>Registration Successful!</strong></p>
+        <p>మీ రైతు ప్రొఫైల్ విజయవంతంగా నమోదు చేయబడింది.</p>
+
+        {% if selected_languages %}
+            <div class="lang-pill">🌐 Selected Languages: {{ selected_languages|join:", " }}</div>
+        {% endif %}
+
+        <!-- Government Schemes Callout -->
+        <div class="schemes-banner">
+            <h4><span>🏛️</span> ప్రభుత్వ పథకాలు (Government Schemes)</h4>
+            <p>మీ కోసం అందుబాటులో ఉన్న కేంద్ర మరియు రాష్ట్ర ప్రభుత్వ పథకాల వివరాలను మీ భాషలోనే చూడండి.</p>
+            <a href="{% url 'schemes_list' %}" class="btn-view-schemes">
+                ప్రభుత్వ పథకాలను చూడండి (View Schemes) &rarr;
+            </a>
+            <a href="{% url 'add_farmer_crop' %}" class="btn-view-schemes" style="background: #1b5e2f; margin-top: 10px;">
+                🌱 మీ పంటను నమోదు చేయండి (Register Your Crop) &rarr;
+            </a>
+        </div>
+
+        <a href="{% url 'auth_options' %}" class="home-link">&larr; Go to Portal / పోర్టల్‌కి వెళ్ళండి</a>
+    </div>
+</body>
+</html>

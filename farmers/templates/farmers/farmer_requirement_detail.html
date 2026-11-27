@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Buyer Requirement #{{ requirement.id }} ({{ requirement.crop_name }})</title>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 680px;
+        }
+
+        /* Top Nav Bar */
+        .top-nav-bar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-small-link {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .btn-small-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Main Requirement Card */
+        .detail-card {
+            background: #ffffff;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #ddecde;
+            box-shadow: 0 4px 18px rgba(36, 115, 59, 0.08);
+            margin-bottom: 20px;
+            padding: 24px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .title-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        h1.crop-title {
+            color: #1e6332;
+            font-size: 1.55rem;
+            font-weight: 800;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-open {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+        }
+
+        .badge-matched {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #7dd3fc;
+        }
+
+        .badge-fulfilled {
+            background: #f3e8ff;
+            color: #7e22ce;
+            border: 1px solid #d8b4fe;
+        }
+
+        .badge-closed {
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+        }
+
+        /* Budget Disclosure Banner */
+        .budget-banner {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            border-radius: 14px;
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .budget-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #166534;
+            text-transform: uppercase;
+        }
+
+        .budget-amount {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #14532d;
+        }
+
+        .budget-notice {
+            font-size: 0.82rem;
+            color: #15803d;
+            line-height: 1.4;
+            border-top: 1px dashed #bbf7d0;
+            padding-top: 6px;
+            margin-top: 2px;
+        }
+
+        /* Specifications Grid */
+        .specs-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            background: #fbfdfb;
+            border: 1px solid #e2ece3;
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .specs-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .spec-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .spec-label {
+            font-size: 0.76rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .spec-val {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-top: 2px;
+        }
+
+        /* Location Card */
+        .location-card {
+            background: #f8fbf8;
+            border: 1.5px solid #d4ecda;
+            border-radius: 14px;
+            padding: 16px;
+        }
+
+        .distance-pill {
+            display: inline-flex;
+            align-items: center;
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* Supply Response Card / Form */
+        .response-section-card {
+            background: #ffffff;
+            border: 2px solid #bbf7d0;
+            border-radius: 18px;
+            padding: 22px;
+            box-shadow: 0 4px 16px rgba(34, 197, 94, 0.1);
+        }
+
+        .response-header {
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #edf5ee;
+        }
+
+        .response-header h2 {
+            color: #1e6332;
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+
+        .response-header p {
+            color: #55755e;
+            font-size: 0.85rem;
+            margin-top: 3px;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #b91c1c;
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 0.88rem;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #1e6332;
+            margin-bottom: 4px;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+            background: #fafdfa;
+            font-family: inherit;
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.15);
+            background: #ffffff;
+        }
+
+        .total-estimate-row {
+            background: #eef7f0;
+            padding: 11px 14px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            color: #1e6332;
+            font-size: 0.95rem;
+            border: 1px solid #cce5d1;
+        }
+
+        .btn-submit-resp {
+            width: 100%;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            padding: 13px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(36, 115, 59, 0.25);
+            transition: background 0.2s;
+        }
+
+        .btn-submit-resp:hover {
+            background: #1b5e2f;
+        }
+
+        /* Existing Response Display */
+        .submitted-box {
+            background: #f8fbf8;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 14px;
+            padding: 18px;
+        }
+
+        .submitted-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2ece3;
+        }
+
+        .btn-withdraw {
+            background: #ffffff;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-withdraw:hover {
+            background: #fee2e2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Top Nav Bar -->
+        <div class="top-nav-bar">
+            <a href="{% url 'farmer_buyer_requirements' %}" class="btn-small-link">← కొనుగోలుదారుల అవసరాలకు తిరిగి వెళ్ళండి (Back to Requirements)</a>
+            <a href="{% url 'farmer_my_responses' %}" class="btn-small-link">నా స్పందనలు (My Responses)</a>
+        </div>
+
+        {% if error %}
+            <div class="alert-error">
+                ⚠️ {{ error }}
+            </div>
+        {% endif %}
+
+        <!-- Requirement Detail Card -->
+        <div class="detail-card">
+            <div class="title-header-row">
+                <div>
+                    <h1 class="crop-title">{{ requirement.crop_name }}</h1>
+                    <div style="font-size: 0.85rem; color: #64748b; margin-top: 3px;">
+                        🏢 కొనుగోలుదారు: <strong>{{ requirement.buyer.business_name }}</strong> • అవసరం #{{ requirement.id }} • {{ requirement.created_at|date:"d M Y" }}
+                    </div>
+                </div>
+                <span class="status-badge {% if requirement.status == 'Open' %}badge-open{% elif requirement.status == 'Matched' %}badge-matched{% elif requirement.status == 'Fulfilled' %}badge-fulfilled{% else %}badge-closed{% endif %}">
+                    {{ requirement.status }}
+                </span>
+            </div>
+
+            <!-- Stated Budget Banner with Clear Disclosure -->
+            <div class="budget-banner">
+                <span class="budget-title">కొనుగోలుదారు గరిష్ట బడ్జెట్ పరిమితి (Buyer's Stated Budget Limit)</span>
+                <span class="budget-amount">₹{{ requirement.max_price_per_unit }} <span style="font-size: 0.95rem; font-weight: 500;">/ {{ requirement.quantity_unit }}</span></span>
+                <div class="budget-notice">
+                    📢 <strong>గమనిక:</strong> ఇది కొనుగోలుదారు బడ్జెట్ పరిమితి మాత్రమే, ఖచ్చితమైన కొనుగోలు ధర కాదు. మీ పంట నాణ్యతను బట్టి మీరు అంగీకరించే మీ స్వంత ధరను ఆఫర్ చేయవచ్చు. (This is a stated budget limit, not a guaranteed final purchase price. You can offer your own acceptable price.)
+                </div>
+            </div>
+
+            <!-- Specifications Grid -->
+            <div class="specs-grid">
+                <div class="spec-item">
+                    <span class="spec-label">కావలసిన పరిమాణం (Required Quantity)</span>
+                    <span class="spec-val">{{ requirement.quantity }} {{ requirement.quantity_unit }}</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">నాణ్యత ప్రమాణాలు (Quality Specs)</span>
+                    <span class="spec-val">{{ requirement.quality_grade|default:'Standard / Any' }}</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">కావలసిన తేదీ (Preferred Date)</span>
+                    <span class="spec-val">{{ requirement.preferred_date|date:"d M Y"|default:'తక్షణమే (Immediate)' }}</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">మొత్తం బడ్జెట్ పరిమితి (Total Budget)</span>
+                    <span class="spec-val">₹{{ requirement.total_budget|floatformat:2 }}</span>
+                </div>
+            </div>
+
+            <!-- Delivery / Pickup Location Section -->
+            <div class="location-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                    <strong style="color: #1e6332; font-size: 0.95rem;">
+                        📍 డెలివరీ / కలెక్షన్ ప్రదేశం (Preferred Location)
+                    </strong>
+                    {% if user_distance_km %}
+                        <span class="distance-pill">
+                            🚗 మీ నుండి ~{{ user_distance_km }} km (Approx. {{ user_distance_km }} km away)
+                        </span>
+                    {% endif %}
+                </div>
+
+                <div style="background: #ffffff; border: 1px solid #ddecde; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 0.88rem; color: #334155;">
+                    <div><strong>ప్రాంతం / మండీ:</strong> {{ requirement.general_location }}</div>
+                    {% if is_authorized_for_precise %}
+                        <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #bbf7d0; color: #166534; font-weight: 700;">
+                            🔓 <strong>పూర్తి డెలివరీ చిరునామా:</strong> {{ requirement.effective_address }} {% if requirement.pincode %}(PIN: {{ requirement.pincode }}){% endif %}<br>
+                            📱 <strong>కొనుగోలుదారు మొబైల్:</strong> +91 {{ requirement.buyer.mobile }} (సంప్రదించండి: {{ requirement.buyer.contact_name }})
+                        </div>
+                    {% else %}
+                        <div style="margin-top: 6px; font-size: 0.8rem; color: #78350f; background: #fefce8; border: 1px solid #fef08a; padding: 6px 10px; border-radius: 6px;">
+                            🛡️ <strong>కొనుగోలుదారు వివరాల భద్రత:</strong> ఖచ్చితమైన చిరునామా మరియు ఫోన్ నంబర్ మీ సరఫరా స్పందన ఆమోదించబడిన తర్వాత స్వయంచాలకంగా కనిపిస్తాయి.
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if display_coords %}
+                    <div id="req-map" style="width: 100%; height: 210px; border-radius: 10px; border: 1.5px solid #c9e4cd; z-index: 1;"></div>
+                    <div style="font-size: 0.74rem; color: #64748b; margin-top: 4px; text-align: right;">
+                        {% if is_authorized_for_precise %}
+                            📍 ఖచ్చితమైన డెలివరీ పాయింట్ (Exact delivery marker)
+                        {% else %}
+                            ⭕ సాధారణ సేకరణ పరిధి (~1.2 km approximate radius)
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Additional Notes -->
+            {% if requirement.additional_notes %}
+                <div style="background: #fafdfa; border: 1px dashed #c9e4cd; border-radius: 10px; padding: 12px 14px; font-size: 0.85rem; color: #475569;">
+                    <strong>అదనపు నిబంధనలు / వివరణ (Buyer Notes):</strong><br>
+                    {{ requirement.additional_notes }}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Supply Response Submission or Existing Response Box -->
+        {% if existing_response %}
+            <!-- Existing Response Display -->
+            <div class="submitted-box">
+                <div class="submitted-header">
+                    <div>
+                        <strong style="color: #1e6332; font-size: 1.1rem;">
+                            📋 మీ సరఫరా స్పందన (Your Supply Response)
+                        </strong>
+                        <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">
+                            సమర్పించిన తేదీ: {{ existing_response.created_at|date:"d M Y, h:i A" }}
+                        </div>
+                    </div>
+                    <span style="font-weight: 700; font-size: 0.85rem; padding: 4px 10px; border-radius: 8px; {% if existing_response.status == 'Accepted' %}background:#dcfce7; color:#15803d; border:1px solid #86efac;{% elif existing_response.status == 'Rejected' %}background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5;{% elif existing_response.status == 'Pending' %}background:#fef9c3; color:#854d0e; border:1px solid #fde047;{% else %}background:#f1f5f9; color:#64748b;{% endif %}">
+                        {{ existing_response.status }}
+                    </span>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; background: #ffffff; border: 1px solid #e2ece3; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
+                    <div>
+                        <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">మీరు సరఫరా చేసే పరిమాణం:</span>
+                        <div style="font-size: 1rem; font-weight: 800; color: #1f2937;">{{ existing_response.quantity }} {{ requirement.quantity_unit }}</div>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">మీరు అంగీకరించే ధర:</span>
+                        <div style="font-size: 1rem; font-weight: 800; color: #1e6332;">₹{{ existing_response.offered_price_per_unit }} <small style="font-size:0.75rem; font-weight:500;">/ {{ requirement.quantity_unit }}</small></div>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">మొత్తం డీల్ విలువ:</span>
+                        <div style="font-size: 1rem; font-weight: 800; color: #1e6332;">₹{{ existing_response.total_value|floatformat:2 }}</div>
+                    </div>
+                </div>
+
+                {% if existing_response.quality_details or existing_response.message %}
+                    <div style="font-size: 0.85rem; color: #475569; margin-bottom: 12px; background: #ffffff; border: 1px solid #eef5ee; padding: 10px; border-radius: 8px;">
+                        {% if existing_response.quality_details %}
+                            <div><strong>మీ నాణ్యత వివరాలు:</strong> {{ existing_response.quality_details }}</div>
+                        {% endif %}
+                        {% if existing_response.message %}
+                            <div style="margin-top: 4px;"><strong>మీ సందేశం:</strong> {{ existing_response.message }}</div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <!-- If Pending: Allow Farmer to Withdraw -->
+                {% if existing_response.status == 'Pending' %}
+                    <div style="display: flex; justify-content: flex-end;">
+                        <form method="POST" action="{% url 'farmer_withdraw_response' existing_response.id %}" 
+                              onsubmit="return confirm('మీరు నిజంగా మీ స్పందనను ఉపసంహరించుకోవాలనుకుంటున్నారా? / Are you sure you want to withdraw your response?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-withdraw">
+                                ✕ స్పందనను ఉపసంహరించుకోండి (Withdraw Response)
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+
+        {% elif requirement.status == 'Open' or requirement.status == 'Matched' %}
+            <!-- Supply Response Form -->
+            <div class="response-section-card">
+                <div class="response-header">
+                    <h2>Submit Supply Response (సరఫరా స్పందన సమర్పించండి)</h2>
+                    <p>మీ వద్ద పంట ఉంటే మీరు సరఫరా చేయగల పరిమాణం మరియు మీరు ఆశించే ధర నమోదు చేయండి.</p>
+                </div>
+
+                <form method="POST" action="{% url 'farmer_submit_response' requirement.id %}">
+                    {% csrf_token %}
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="quantity">
+                                Supply Quantity (సరఫరా పరిమాణం - గరిష్టం {{ requirement.quantity }}) *
+                            </label>
+                            <input type="number" step="0.01" min="0.01" max="{{ requirement.quantity }}" 
+                                   id="quantity" name="quantity" 
+                                   value="{{ form_quantity|default:requirement.quantity }}" 
+                                   oninput="calculateDealEstimate()" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="offered_price_per_unit">
+                                Your Price (మీ ఆఫర్ ధర / {{ requirement.quantity_unit }}) in ₹ *
+                            </label>
+                            <input type="number" step="0.01" min="0.01" 
+                                   id="offered_price_per_unit" name="offered_price_per_unit" 
+                                   value="{{ form_price|default:requirement.max_price_per_unit }}" 
+                                   oninput="calculateDealEstimate()" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="quality_details">
+                            Quality Specifications (మీ పంట నాణ్యత వివరాలు - ఐచ్ఛికం)
+                        </label>
+                        <input type="text" id="quality_details" name="quality_details" 
+                               placeholder="e.g. Dry, Moisture < 11%, harvested 1 week ago, clean bags" 
+                               value="{{ form_quality|default:'' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="message">
+                            Message to Buyer (కొనుగోలుదారునికి సందేశం - ఐచ్ఛికం)
+                        </label>
+                        <textarea id="message" name="message" rows="2" 
+                                  placeholder="e.g. Can deliver in 2 days / Transport can be arranged...">{{ form_message|default:'' }}</textarea>
+                    </div>
+
+                    <!-- Total Deal Value Calculation -->
+                    <div class="total-estimate-row">
+                        <span>మొత్తం డీల్ విలువ (Total Estimated Value):</span>
+                        <span id="deal-estimate-val">₹0</span>
+                    </div>
+
+                    <button type="submit" class="btn-submit-resp">
+                        📤 స్పందనను సమర్పించండి (Submit Supply Response) &rarr;
+                    </button>
+                </form>
+            </div>
+        {% else %}
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; text-align: center; color: #64748b;">
+                🔒 ఈ అవసరం ప్రస్తుతం ముగిసింది లేదా పూర్తయింది. కొత్త స్పందనలు స్వీకరించబడవు.
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function calculateDealEstimate() {
+            const qty = parseFloat(document.getElementById('quantity').value) || 0;
+            const price = parseFloat(document.getElementById('offered_price_per_unit').value) || 0;
+            const total = qty * price;
+            const el = document.getElementById('deal-estimate-val');
+            if (el) {
+                el.textContent = '₹' + total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            }
+        }
+
+        // Init calculation on load
+        if (document.getElementById('offered_price_per_unit')) {
+            calculateDealEstimate();
+        }
+
+        {% if display_coords %}
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                const lat = {{ display_coords.0 }};
+                const lon = {{ display_coords.1 }};
+                const isPrecise = {{ is_authorized_for_precise|yesno:"true,false" }};
+
+                const map = L.map('req-map', { scrollWheelZoom: false }).setView([lat, lon], isPrecise ? 14 : 12);
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+
+                {% if is_authorized_for_precise %}
+                    L.marker([lat, lon]).addTo(map)
+                        .bindPopup("<b>{{ requirement.crop_name }} డెలివరీ పాయింట్</b><br>{{ requirement.effective_address|escapejs }}")
+                        .openPopup();
+                {% else %}
+                    L.circle([lat, lon], {
+                        color: '#15803d',
+                        fillColor: '#86efac',
+                        fillOpacity: 0.35,
+                        radius: 1200
+                    }).addTo(map)
+                      .bindPopup("<b>సాధారణ ప్రాంతం (General Area)</b><br>{{ requirement.general_location|escapejs }}<br><small style='color:#666;'>ఖచ్చితమైన చిరునామా స్పందన ఆమోదించబడిన తర్వాత అందుబాటులో ఉంటుంది.</small>")
+                      .openPopup();
+                {% endif %}
+            } catch (e) {
+                console.error("Map init error:", e);
+            }
+        });
+        {% endif %}
+    </script>
+</body>
+</html>

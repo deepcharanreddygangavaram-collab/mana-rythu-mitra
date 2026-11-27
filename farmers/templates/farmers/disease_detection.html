@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Crop Disease Detection</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 22px;
+            width: 100%;
+            max-width: 500px;
+            padding: 32px 26px;
+            box-shadow: 0 10px 30px rgba(36, 115, 59, 0.08);
+            border: 1px solid #ddecde;
+        }
+
+        /* Top Brand Header */
+        .brand-section {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .brand-icon {
+            font-size: 2.5rem;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        .brand-title {
+            color: #24733b;
+            font-size: 1.45rem;
+            font-weight: 700;
+        }
+
+        .farmer-badge {
+            background: #eaf5eb;
+            color: #1e6332;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            border: 1px solid #c9e4cd;
+        }
+
+        /* Heading - exact requirement: Crop Disease Detection */
+        h1.page-title {
+            color: #1f2937;
+            font-size: 1.45rem;
+            font-weight: 700;
+            text-align: center;
+            margin-top: 14px;
+            margin-bottom: 4px;
+        }
+
+        .page-subtitle {
+            text-align: center;
+            color: #55755e;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin-bottom: 20px;
+        }
+
+        /* Error Banner */
+        .error-banner {
+            background: #fef2f2;
+            border: 1px solid #f87171;
+            color: #991b1b;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            margin-bottom: 18px;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        /* Upload Source Buttons Container */
+        .source-buttons-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .btn-source {
+            background: #f4faf4;
+            border: 1.5px dashed #a8d5ad;
+            color: #1e6332;
+            border-radius: 14px;
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-align: center;
+            user-select: none;
+        }
+
+        .btn-source:hover {
+            background: #eaf6ec;
+            border-color: #24733b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(36, 115, 59, 0.12);
+        }
+
+        .btn-source .source-icon {
+            font-size: 1.8rem;
+        }
+
+        .btn-source.active {
+            background: #24733b;
+            color: #ffffff;
+            border-style: solid;
+            border-color: #24733b;
+        }
+
+        /* Image Preview Box */
+        .preview-container {
+            display: none;
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 18px;
+            text-align: center;
+            position: relative;
+        }
+
+        .preview-container.has-image {
+            display: block;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 10px;
+            object-fit: contain;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .preview-meta {
+            margin-top: 8px;
+            font-size: 0.82rem;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .btn-remove-photo {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .optional-tag {
+            color: #64748b;
+            font-size: 0.78rem;
+            font-weight: normal;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+            background: #ffffff;
+            color: #1e293b;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        select:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.15);
+        }
+
+        /* Submit Button */
+        .btn-analyze {
+            width: 100%;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(36, 115, 59, 0.25);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-analyze:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(36, 115, 59, 0.3);
+        }
+
+        /* Integration Status Note */
+        .provider-note {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-top: 18px;
+            font-size: 0.8rem;
+            color: #64748b;
+            line-height: 1.45;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        /* Bottom Links */
+        .bottom-links {
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px solid #edf5ed;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.88rem;
+        }
+
+        .bottom-links a {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .bottom-links a:hover {
+            text-decoration: underline;
+        }
+
+        .back-link {
+            color: #64748b !important;
+            font-weight: 500 !important;
+            font-size: 0.82rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <!-- Brand Header -->
+        <div class="brand-section">
+            <span class="brand-icon">🌿</span>
+            <div class="brand-title">రైతు మిత్ర (Rythu Mitra)</div>
+            <div class="farmer-badge">
+                <span>👨‍🌾</span>
+                <span>{{ farmer.name }}</span>
+                {% if farmer.village %}
+                    <span>• {{ farmer.village }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Heading: Crop Disease Detection -->
+        <h1 class="page-title">Crop Disease Detection</h1>
+        <p class="page-subtitle">
+            పంట ఆకు లేదా మొక్క ఫోటో తీసి వ్యాధి లక్షణాలను పరీక్షించండి
+        </p>
+
+        <!-- Validation Error Message -->
+        {% if error %}
+            <div class="error-banner">
+                <span>⚠️ {{ error }}</span>
+            </div>
+        {% endif %}
+
+        <!-- Disease Detection Upload Form -->
+        <form method="POST" enctype="multipart/form-data" id="disease-form">
+            {% csrf_token %}
+
+            <!-- Hidden File Inputs -->
+            <!-- 1. Phone Camera Input (capture="environment") -->
+            <input 
+                type="file" 
+                id="cameraInput" 
+                name="image_camera" 
+                accept="image/*" 
+                capture="environment" 
+                style="display: none;"
+            >
+            <!-- 2. Device Gallery / File Input -->
+            <input 
+                type="file" 
+                id="galleryInput" 
+                name="image" 
+                accept="image/jpeg,image/png,image/webp,image/jpg" 
+                style="display: none;"
+            >
+
+            <!-- 2 Buttons: Camera & Device Upload -->
+            <div class="source-buttons-row">
+                <button type="button" class="btn-source" id="btn-camera">
+                    <span class="source-icon">📸</span>
+                    <span>Take Photo<br><small style="font-weight: 400; font-size: 0.75rem;">(కెమెరా ఉపయోగించండి)</small></span>
+                </button>
+                <button type="button" class="btn-source" id="btn-gallery">
+                    <span class="source-icon">📁</span>
+                    <span>Upload Photo<br><small style="font-weight: 400; font-size: 0.75rem;">(డివైస్ నుండి ఎంచుకోండి)</small></span>
+                </button>
+            </div>
+
+            <!-- Image Preview Area -->
+            <div class="preview-container" id="preview-box">
+                <img id="preview-img" class="preview-image" src="" alt="Selected Crop Photo Preview">
+                <div class="preview-meta">
+                    <span id="preview-filename">Selected photo</span>
+                    <button type="button" class="btn-remove-photo" id="btn-remove-photo">Remove / తొలగించండి</button>
+                </div>
+            </div>
+
+            <!-- Crop Selector (Populated from farmer's registered crops) -->
+            <div class="form-group">
+                <label for="crop_id">
+                    Select Crop / పంటను ఎంచుకోండి <span class="optional-tag">(Optional / ఐచ్ఛికం)</span>
+                </label>
+                <select id="crop_id" name="crop_id">
+                    <option value="">-- All Crops / సాధారణ పంట (Unspecified) --</option>
+                    {% for crop in farmer_crops %}
+                        <option value="{{ crop.id }}">
+                            🌱 {{ crop.crop_name }} {% if crop.land_area %}({{ crop.land_area }} {{ crop.area_unit }}){% endif %}
+                        </option>
+                    {% empty %}
+                        <option value="" disabled>No registered crops found (You can still analyze any crop photo)</option>
+                    {% endfor %}
+                </select>
+                {% if not farmer_crops %}
+                    <div style="margin-top: 4px; font-size: 0.78rem; color: #64748b;">
+                        💡 <a href="{% url 'add_farmer_crop' %}" style="color: #24733b; text-decoration: underline;">మీ పంటను నమోదు చేసుకోవడానికి ఇక్కడ క్లిక్ చేయండి (Register a crop)</a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Submit Button: Analyze Crop -->
+            <button type="submit" class="btn-analyze" id="btn-analyze-submit">
+                <span>🔬 Analyze Crop (పంటను విశ్లేషించండి)</span>
+                <span>&rarr;</span>
+            </button>
+        </form>
+
+        <!-- Provider Note -->
+        <div class="provider-note">
+            <span>ℹ️</span>
+            <div>
+                <strong>Intended Provider: Plantix API</strong><br>
+                Official integration structure is active. If credentials are not yet configured in the environment, your report is saved safely and shows unconfigured status with zero fabricated predictions.
+            </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <div class="bottom-links">
+            <a href="{% url 'sell_crop' %}" style="color: #1e6332; font-weight: 700;">
+                🌾 Sell Your Crop in Marketplace (పంట విక్రయం) &rarr;
+            </a>
+            <a href="{% url 'crop_disease_reports_history' %}">
+                📋 View Disease Detection Reports History (గత నివేదికలు) &rarr;
+            </a>
+            <a href="{% url 'farmer_crops_list' %}">
+                🌾 My Registered Crops (నా పంటల జాబితా)
+            </a>
+            <a href="{% url 'schemes_list' %}">
+                🏛️ Government Schemes (ప్రభుత్వ పథకాలు)
+            </a>
+            <a href="{% url 'auth_options' %}" class="back-link">
+                &larr; Back to Portal (పోర్టల్‌కి తిరిగి వెళ్లండి)
+            </a>
+        </div>
+    </div>
+
+    <!-- Image Preview & Camera Handler Script -->
+    <script>
+        const cameraInput = document.getElementById('cameraInput');
+        const galleryInput = document.getElementById('galleryInput');
+        const btnCamera = document.getElementById('btn-camera');
+        const btnGallery = document.getElementById('btn-gallery');
+        const previewBox = document.getElementById('preview-box');
+        const previewImg = document.getElementById('preview-img');
+        const previewFilename = document.getElementById('preview-filename');
+        const btnRemovePhoto = document.getElementById('btn-remove-photo');
+
+        btnCamera.addEventListener('click', () => {
+            cameraInput.click();
+        });
+
+        btnGallery.addEventListener('click', () => {
+            galleryInput.click();
+        });
+
+        function handleFileSelection(file, sourceBtn) {
+            if (!file) return;
+
+            // Simple client-side size check (5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert("ఫోటో సైజు 5MB కంటే తక్కువగా ఉండాలి / The file size exceeds 5MB.");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImg.src = e.target.result;
+                previewFilename.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+                previewBox.classList.add('has-image');
+
+                btnCamera.classList.remove('active');
+                btnGallery.classList.remove('active');
+                if (sourceBtn) sourceBtn.classList.add('active');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        cameraInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                // Clear the other input so form submits the chosen one cleanly
+                galleryInput.value = '';
+                handleFileSelection(this.files[0], btnCamera);
+            }
+        });
+
+        galleryInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                cameraInput.value = '';
+                handleFileSelection(this.files[0], btnGallery);
+            }
+        });
+
+        btnRemovePhoto.addEventListener('click', () => {
+            cameraInput.value = '';
+            galleryInput.value = '';
+            previewImg.src = '';
+            previewBox.classList.remove('has-image');
+            btnCamera.classList.remove('active');
+            btnGallery.classList.remove('active');
+        });
+    </script>
+</body>
+</html>

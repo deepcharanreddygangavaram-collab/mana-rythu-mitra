@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Compare Supply Responses (రైతుల స్పందనల పోలిక)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 720px;
+        }
+
+        /* Top Nav Bar */
+        .top-nav-bar {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-small-link {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .btn-small-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Requirement Summary Card */
+        .summary-card {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 22px;
+            border: 1px solid #ddecde;
+            box-shadow: 0 4px 16px rgba(36, 115, 59, 0.08);
+            margin-bottom: 18px;
+        }
+
+        .summary-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        h1.req-title {
+            color: #1e6332;
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-open {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+        }
+
+        .badge-matched {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #7dd3fc;
+        }
+
+        .badge-fulfilled {
+            background: #f3e8ff;
+            color: #7e22ce;
+            border: 1px solid #d8b4fe;
+        }
+
+        .badge-closed {
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+        }
+
+        .specs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            background: #f8fbf8;
+            border: 1.5px solid #e2ece3;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .specs-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .spec-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .spec-label {
+            font-size: 0.74rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .spec-val {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #1f2937;
+            margin-top: 2px;
+        }
+
+        /* Fulfilment Banner */
+        .fulfilment-banner {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            color: #166534;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        /* Sorting Bar */
+        .sorting-bar {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            border: 1px solid #ddecde;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .sort-label {
+            font-size: 0.85rem;
+            color: #1e6332;
+            font-weight: 700;
+        }
+
+        .sort-select {
+            padding: 6px 12px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: #fafdfa;
+            outline: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* Response Cards */
+        .response-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1.5px solid #ddecde;
+            padding: 18px 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        .response-card.card-accepted {
+            border-color: #22c55e;
+            background: #fcfdfc;
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.12);
+        }
+
+        .response-card.card-rejected {
+            border-color: #fca5a5;
+            background: #fffcfc;
+            opacity: 0.85;
+        }
+
+        .resp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .farmer-name {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #1e6332;
+        }
+
+        .farmer-location-sub {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .badge-pending {
+            background: #fef9c3;
+            color: #854d0e;
+            border: 1px solid #fde047;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .badge-resp-accepted {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .badge-resp-rejected {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .badge-resp-withdrawn {
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        /* Offer Overview Box */
+        .offer-overview-box {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            background: #f8fbf8;
+            border: 1.5px solid #ddecde;
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .offer-overview-box {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .offer-stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 0.74rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .stat-val-highlight {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #1e6332;
+            margin-top: 2px;
+        }
+
+        .stat-val {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-top: 2px;
+        }
+
+        .savings-tag {
+            font-size: 0.74rem;
+            color: #15803d;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        /* Quality & Message notes */
+        .notes-box {
+            font-size: 0.85rem;
+            color: #475569;
+            background: #fafdfa;
+            border: 1px dashed #ddecde;
+            padding: 8px 12px;
+            border-radius: 8px;
+            line-height: 1.4;
+        }
+
+        /* Contact Details Revealed Box */
+        .contact-revealed-box {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.88rem;
+            color: #166534;
+        }
+
+        /* Response Actions */
+        .response-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #f1f5f1;
+        }
+
+        .btn-accept-resp {
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(36, 115, 59, 0.2);
+            transition: all 0.15s;
+        }
+
+        .btn-accept-resp:hover {
+            background: #1b5e2f;
+        }
+
+        .btn-reject-resp {
+            background: #ffffff;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-reject-resp:hover {
+            background: #fee2e2;
+        }
+
+        /* Empty state */
+        .empty-responses-box {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px dashed #c9e4cd;
+            padding: 40px 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Top Nav Bar -->
+        <div class="top-nav-bar">
+            <a href="{% url 'buyer_my_requirements' %}" class="btn-small-link">← నా కొనుగోలు అవసరాలకు తిరిగి వెళ్ళండి (Back to Requirements)</a>
+            <a href="{% url 'marketplace_browse' %}" class="btn-small-link">🛒 మార్కెట్ (Market)</a>
+        </div>
+
+        <!-- Requirement Summary Card -->
+        <div class="summary-card">
+            <div class="summary-header-row">
+                <div>
+                    <h1 class="req-title">{{ requirement.crop_name }}</h1>
+                    <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">
+                        అవసరం #{{ requirement.id }} • {{ requirement.created_at|date:"d M Y" }} • 📍 {{ requirement.general_location }}
+                    </div>
+                </div>
+                <span class="status-badge {% if requirement.status == 'Open' %}badge-open{% elif requirement.status == 'Matched' %}badge-matched{% elif requirement.status == 'Fulfilled' %}badge-fulfilled{% else %}badge-closed{% endif %}">
+                    {{ requirement.status }}
+                </span>
+            </div>
+
+            <!-- Specs Grid -->
+            <div class="specs-grid">
+                <div class="spec-item">
+                    <span class="spec-label">మొత్తం కావలసినది (Required)</span>
+                    <span class="spec-val">{{ requirement.quantity }} {{ requirement.quantity_unit }}</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">గరిష్ట బడ్జెట్ (Max Budget)</span>
+                    <span class="spec-val" style="color: #1e6332;">₹{{ requirement.max_price_per_unit }} <small style="font-size:0.7rem; font-weight:500;">/ {{ requirement.quantity_unit }}</small></span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">మొత్తం బడ్జెట్ విలువ (Budget Limit)</span>
+                    <span class="spec-val">₹{{ requirement.total_budget|floatformat:2 }}</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">నాణ్యత (Quality Required)</span>
+                    <span class="spec-val" style="font-size: 0.85rem;">{{ requirement.quality_grade|default:'Standard / Any' }}</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">కావలసిన తేదీ (Preferred Date)</span>
+                    <span class="spec-val" style="font-size: 0.85rem;">{{ requirement.preferred_date|date:"d M Y"|default:'తక్షణమే (Immediate)' }}</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">స్వీకరించిన స్పందనలు (Responses)</span>
+                    <span class="spec-val" style="color: #24733b;">{{ responses_count }} రైతుల స్పందనలు</span>
+                </div>
+            </div>
+
+            <!-- Fulfilment Progress Summary -->
+            <div class="fulfilment-banner">
+                <span>
+                    <strong>సేకరణ పురోగతి:</strong> {{ requirement.accepted_quantity }} {{ requirement.quantity_unit }} ఆమోదించబడింది
+                    ({% if requirement.remaining_quantity > 0 %}ఇంకా {{ requirement.remaining_quantity }} {{ requirement.quantity_unit }} అవసరం{% else %}పూర్తిగా సంతృప్తికరంగా సేకరణ జరిగింది!{% endif %})
+                </span>
+                <span style="font-weight: 700;">
+                    {% widthratio requirement.accepted_quantity requirement.quantity 100 %}% పూర్తయింది
+                </span>
+            </div>
+        </div>
+
+        <!-- Sorting Bar -->
+        <div class="sorting-bar">
+            <span class="sort-label">
+                ⚖️ రైతుల స్పందనల పోలిక (Compare Responses)
+            </span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <label for="sort_by" style="font-size: 0.82rem; color: #64748b; font-weight: 600;">క్రమబద్ధీకరించు (Sort By):</label>
+                <select id="sort_by" class="sort-select" onchange="location = this.value;">
+                    <option value="?sort_by=price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>
+                        🔻 అత్యల్ప ధర మొదట (Lowest Price First - Recommended)
+                    </option>
+                    <option value="?sort_by=price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>
+                        🔺 అత్యధిక ధర మొదట (Highest Price First)
+                    </option>
+                    <option value="?sort_by=quantity_desc" {% if sort_by == 'quantity_desc' %}selected{% endif %}>
+                        📦 గరిష్ట పరిమాణం మొదట (Highest Quantity)
+                    </option>
+                    <option value="?sort_by=date_desc" {% if sort_by == 'date_desc' %}selected{% endif %}>
+                        🕒 తాజా సమర్పణలు (Latest Responses)
+                    </option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Responses List -->
+        {% if responses %}
+            {% for resp in responses %}
+                <div class="response-card {% if resp.status == 'Accepted' %}card-accepted{% elif resp.status == 'Rejected' %}card-rejected{% endif %}">
+                    <div class="resp-header">
+                        <div>
+                            <div class="farmer-name">
+                                👨‍🌾 {{ resp.farmer.name }}
+                                {% if resp.distance_km %}
+                                    <span style="background: #eaf5eb; color: #1e6332; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: 700; border: 1px solid #c9e4cd;">
+                                        🚗 ~{{ resp.distance_km }} km away
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <div class="farmer-location-sub">
+                                📍 {{ resp.farmer.general_location }} • సమర్పించిన తేదీ: {{ resp.created_at|date:"d M Y, h:i A" }}
+                            </div>
+                        </div>
+
+                        <span class="{% if resp.status == 'Pending' %}badge-pending{% elif resp.status == 'Accepted' %}badge-resp-accepted{% elif resp.status == 'Rejected' %}badge-resp-rejected{% else %}badge-resp-withdrawn{% endif %}">
+                            {{ resp.status }}
+                        </span>
+                    </div>
+
+                    <!-- Offer Numbers Overview -->
+                    <div class="offer-overview-box">
+                        <div class="offer-stat-item">
+                            <span class="stat-label">రైతు ఆఫర్ ధర (Offered Price)</span>
+                            <span class="stat-val-highlight">
+                                ₹{{ resp.offered_price_per_unit }} <small style="font-size:0.75rem; font-weight:500;">/ {{ requirement.quantity_unit }}</small>
+                            </span>
+                            {% if resp.offered_price_per_unit < requirement.max_price_per_unit %}
+                                <span class="savings-tag">
+                                    ✓ బడ్జెట్ కంటే ₹{{ requirement.max_price_per_unit|add:"-resp.offered_price_per_unit" }} తక్కువ!
+                                </span>
+                            {% elif resp.offered_price_per_unit == requirement.max_price_per_unit %}
+                                <span style="font-size: 0.72rem; color: #64748b;">సరిగ్గా బడ్జెట్ పరిమితి వద్ద</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="offer-stat-item">
+                            <span class="stat-label">లభ్యత పరిమాణం (Supply Qty)</span>
+                            <span class="stat-val">{{ resp.quantity }} {{ requirement.quantity_unit }}</span>
+                        </div>
+
+                        <div class="offer-stat-item">
+                            <span class="stat-label">మొత్తం విలువ (Total Deal Value)</span>
+                            <span class="stat-val" style="color: #1e6332;">₹{{ resp.total_value|floatformat:2 }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Quality and Message -->
+                    {% if resp.quality_details or resp.message %}
+                        <div class="notes-box">
+                            {% if resp.quality_details %}
+                                <div><strong>నాణ్యత వివరాలు (Quality Details):</strong> {{ resp.quality_details }}</div>
+                            {% endif %}
+                            {% if resp.message %}
+                                <div style="margin-top: 4px;"><strong>రైతు సందేశం (Farmer Note):</strong> {{ resp.message }}</div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    <!-- If Accepted: Reveal verified contact details -->
+                    {% if resp.status == 'Accepted' %}
+                        <div class="contact-revealed-box">
+                            <strong>✅ ఆమోదించబడిన రైతు సంప్రదింపు వివరాలు (Verified Farmer Contact):</strong><br>
+                            <span style="font-size: 0.95rem; font-weight: 700;">📱 మొబైల్ నంబర్: +91 {{ resp.farmer.mobile }}</span><br>
+                            <span>📍 చిరునామా: {{ resp.farmer.address|default:resp.farmer.general_location }} {% if resp.farmer.pincode %}(PIN: {{ resp.farmer.pincode }}){% endif %}</span>
+                        </div>
+                    {% endif %}
+
+                    <!-- Action buttons for Pending responses -->
+                    {% if resp.status == 'Pending' and requirement.status != 'Closed' %}
+                        <div class="response-actions">
+                            <form method="POST" action="{% url 'buyer_reject_response' resp.id %}" 
+                                  onsubmit="return confirm('మీరు ఈ స్పందనను తిరస్కరించాలనుకుంటున్నారా? / Reject this supply response?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-reject-resp">
+                                    ✕ తిరస్కరించు (Reject)
+                                </button>
+                            </form>
+
+                            <form method="POST" action="{% url 'buyer_accept_response' resp.id %}" 
+                                  onsubmit="return confirm('మీరు ఈ రైతు స్పందనను ఆమోదించాలనుకుంటున్నారా? / Accept this farmer\'s response of {{ resp.quantity }} {{ requirement.quantity_unit }} at ₹{{ resp.offered_price_per_unit }}/unit?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-accept-resp">
+                                    ✓ ఆమోదించండి (Accept Response) &rarr;
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-responses-box">
+                <span style="font-size: 3rem; display: block; margin-bottom: 8px;">⏳</span>
+                <h3 style="color: #1e6332; font-size: 1.15rem; margin-bottom: 4px;">ఇంకా ఎటువంటి స్పందనలు రాలేదు</h3>
+                <p style="color: #64748b; font-size: 0.88rem; max-width: 400px; margin: 0 auto;">
+                    ఈ కొనుగోలు అవసరం మార్కెట్‌లో రైతులకు అందుబాటులో ఉంది. రైతులు తమ పంట సరఫరా ఆఫర్లను సమర్పించినప్పుడు అవి ఇక్కడ కనిపిస్తాయి.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Farmer Login</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+
+        .login-card {
+            background: #ffffff;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 440px;
+            padding: 34px 28px;
+            box-shadow: 0 10px 30px rgba(36, 115, 59, 0.08);
+            border: 1px solid #ddecde;
+        }
+
+        .brand-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .brand-icon {
+            font-size: 2.6rem;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        h1 {
+            color: #24733b;
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .tagline {
+            color: #55755e;
+            font-size: 0.92rem;
+            font-weight: 500;
+        }
+
+        /* Language Switcher Bar */
+        .lang-switcher-container {
+            background: #f4faf4;
+            border: 1px solid #c9e4cd;
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 20px;
+        }
+
+        .lang-switcher-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            color: #46604a;
+            font-weight: 600;
+        }
+
+        .lang-change-link {
+            color: #24733b;
+            text-decoration: underline;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        .lang-change-link:hover {
+            color: #144923;
+        }
+
+        .lang-pills-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .lang-pill-btn {
+            background: #ffffff;
+            border: 1.5px solid #a8c8ad;
+            color: #1e6332;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .lang-pill-btn:hover {
+            background: #eaf6ec;
+            border-color: #24733b;
+        }
+
+        .lang-pill-btn.active {
+            background: #24733b;
+            color: #ffffff;
+            border-color: #24733b;
+            box-shadow: 0 2px 6px rgba(36, 115, 59, 0.25);
+        }
+
+        /* Heading */
+        .page-title {
+            color: #1f2937;
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .page-subtitle {
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.88rem;
+            line-height: 1.4;
+            margin-bottom: 20px;
+        }
+
+        /* Error Banner */
+        .error-banner {
+            background: #fef2f2;
+            border: 1px solid #f87171;
+            color: #991b1b;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            margin-bottom: 18px;
+            line-height: 1.4;
+        }
+
+        .not-reg-card {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #fca5a5;
+            text-align: center;
+        }
+
+        .btn-quick-reg {
+            display: inline-block;
+            background: #24733b;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 7px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-top: 6px;
+            transition: background 0.2s;
+        }
+
+        .btn-quick-reg:hover {
+            background: #1b5e2f;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .mobile-input-wrapper {
+            display: flex;
+            align-items: center;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #ffffff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .mobile-input-wrapper:focus-within {
+            border-color: #24733b;
+            box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.15);
+        }
+
+        .country-prefix {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 12px 14px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            border-right: 1px solid #e2e8f0;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        input[type="tel"] {
+            width: 100%;
+            border: none;
+            outline: none;
+            padding: 12px 14px;
+            font-size: 1.05rem;
+            letter-spacing: 1px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        input[type="tel"]::placeholder {
+            letter-spacing: normal;
+            font-weight: 400;
+            color: #94a3b8;
+        }
+
+        /* Submit Button */
+        .btn-submit-otp {
+            width: 100%;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(36, 115, 59, 0.25);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-submit-otp:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(36, 115, 59, 0.3);
+        }
+
+        /* Bottom helper links */
+        .bottom-links {
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid #edf5ed;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .reg-link {
+            color: #24733b;
+            font-weight: 700;
+            text-decoration: none;
+            font-size: 0.92rem;
+        }
+
+        .reg-link:hover {
+            text-decoration: underline;
+            color: #144923;
+        }
+
+        .back-link {
+            color: #64748b;
+            font-size: 0.85rem;
+            text-decoration: none;
+        }
+
+        .back-link:hover {
+            color: #334155;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <!-- Brand Header -->
+        <div class="brand-section">
+            <span class="brand-icon">🌾</span>
+            <h1 id="ui-brand-title">రైతు మిత్ర (Rythu Mitra)</h1>
+            <p class="tagline" id="ui-brand-tagline">మీ నమ్మకమైన వ్యవసాయ సహచరుడు</p>
+        </div>
+
+        <!-- Language Switcher Bar -->
+        <div class="lang-switcher-container">
+            <div class="lang-switcher-top">
+                <span id="ui-switch-label">పేజీ భాషను మార్చండి:</span>
+                <a href="{% url 'select_language' %}" class="lang-change-link" id="ui-change-link">భాషలను మార్చండి</a>
+            </div>
+            <div class="lang-pills-row" id="lang-pills-row">
+                {% for lang in selected_languages %}
+                    <button type="button" 
+                            class="lang-pill-btn {% if lang == active_language %}active{% endif %}"
+                            data-lang="{{ lang }}">
+                        {{ lang }}
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Title -->
+        <h2 class="page-title" id="ui-page-title">రైతు లాగిన్ (Farmer Login)</h2>
+        <p class="page-subtitle" id="ui-page-subtitle">
+            మీ రిజిస్టర్డ్ 10 అంకెల మొబైల్ నంబర్ నమోదు చేసి OTP ద్వారా లాగిన్ అవ్వండి.
+        </p>
+
+        <!-- Error Handling -->
+        {% if error %}
+        <div class="error-banner">
+            <span>⚠️ {{ error }}</span>
+            {% if not_registered %}
+            <div class="not-reg-card">
+                <p style="font-size: 0.85rem; margin-bottom: 6px;">కొత్త రైతుగా నమోదు చేసుకోవాలనుకుంటున్నారా?</p>
+                <a href="{% url 'register_farmer' %}?mobile={{ entered_mobile }}" class="btn-quick-reg" id="ui-btn-quick-reg">
+                    🌱 కొత్త రైతుగా నమోదు చేసుకోండి &rarr;
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Login Form -->
+        <form method="POST" id="farmer-login-form">
+            {% csrf_token %}
+            <input type="hidden" name="active_language" id="input-active-lang" value="{{ active_language|default:'Telugu' }}">
+
+            <div class="form-group">
+                <label for="mobile" id="ui-lbl-mobile">మొబైల్ నంబర్ (Mobile Number)</label>
+                <div class="mobile-input-wrapper">
+                    <span class="country-prefix">🇮🇳 +91</span>
+                    <input 
+                        type="tel" 
+                        id="mobile" 
+                        name="mobile" 
+                        placeholder="10 అంకెల నంబర్ నమోదు చేయండి" 
+                        value="{{ entered_mobile|default:'' }}"
+                        pattern="[0-9]{10}" 
+                        maxlength="10" 
+                        inputmode="numeric" 
+                        required 
+                        autofocus
+                    >
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit-otp" id="ui-btn-submit">
+                <span id="ui-btn-text">OTP పంపండి (Send OTP)</span>
+                <span>&rarr;</span>
+            </button>
+        </form>
+
+        <!-- Bottom Links -->
+        <div class="bottom-links">
+            <a href="{% url 'register_farmer' %}" class="reg-link" id="ui-reg-link">
+                🌱 కొత్త రైతులా? ఇక్కడ నమోదు చేసుకోండి (New Farmer? Register)
+            </a>
+            <a href="{% url 'auth_options' %}" class="back-link" id="ui-back-link">
+                &larr; ఎంపికల పేజీకి తిరిగి వెళ్లండి (Back to Options)
+            </a>
+        </div>
+    </div>
+
+    <!-- Multi-Language Translations for Login Page -->
+    <script>
+        const LOGIN_TRANSLATIONS = {
+            "Telugu": {
+                "brandTitle": "రైతు మిత్ర (Rythu Mitra)",
+                "brandTagline": "మీ నమ్మకమైన వ్యవసాయ సహచరుడు",
+                "switchLabel": "పేజీ భాషను మార్చండి:",
+                "changeLink": "భాషలను మార్చండి",
+                "pageTitle": "రైతు లాగిన్ (Farmer Login)",
+                "pageSubtitle": "మీ రిజిస్టర్డ్ 10 అంకెల మొబైల్ నంబర్ నమోదు చేసి OTP ద్వారా లాగిన్ అవ్వండి.",
+                "lblMobile": "మొబైల్ నంబర్",
+                "placeholderMobile": "10 అంకెల నంబర్ నమోదు చేయండి",
+                "btnText": "OTP పొందండి (Send OTP)",
+                "regLink": "🌱 కొత్త రైతులా? ఇక్కడ నమోదు చేసుకోండి (Register as New Farmer)",
+                "backLink": "← ఎంపికల పేజీకి తిరిగి వెళ్లండి (Back to Options)"
+            },
+            "English": {
+                "brandTitle": "Rythu Mitra",
+                "brandTagline": "Your Farming Companion & Advisory",
+                "switchLabel": "Switch Page Language:",
+                "changeLink": "Change Languages",
+                "pageTitle": "Farmer Login",
+                "pageSubtitle": "Enter your registered 10-digit mobile number to log in via secure OTP.",
+                "lblMobile": "Mobile Number",
+                "placeholderMobile": "Enter 10-digit mobile number",
+                "btnText": "Send OTP & Proceed",
+                "regLink": "🌱 New Farmer? Register here",
+                "backLink": "← Back to Options"
+            },
+            "Hindi": {
+                "brandTitle": "रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपका विश्वसनीय कृषि साथी",
+                "switchLabel": "पृष्ठ की भाषा बदलें:",
+                "changeLink": "भाषाएं बदलें",
+                "pageTitle": "किसान लॉगिन",
+                "pageSubtitle": "सुरक्षित OTP के माध्यम से लॉगिन करने के लिए अपना पंजीकृत 10 अंकों का मोबाइल नंबर दर्ज करें।",
+                "lblMobile": "मोबाइल नंबर",
+                "placeholderMobile": "10 अंकों का मोबाइल नंबर दर्ज करें",
+                "btnText": "OTP प्राप्त करें",
+                "regLink": "🌱 नए किसान हैं? यहाँ पंजीकरण करें",
+                "backLink": "← विकल्पों पर वापस जाएं"
+            },
+            "Kannada": {
+                "brandTitle": "ರೈತು ಮಿತ್ರ (Rythu Mitra)",
+                "brandTagline": "ನಿಮ್ಮ ವಿಶ್ವಾಸಾರ್ಹ ಕೃಷಿ ಸಂಗಾತಿ",
+                "switchLabel": "ಪುಟದ ಭಾಷೆಯನ್ನು ಬದಲಾಯಿಸಿ:",
+                "changeLink": "ಭಾಷೆಗಳನ್ನು ಬದಲಾಯಿಸಿ",
+                "pageTitle": "ರೈತರ ಲಾಗಿನ್",
+                "pageSubtitle": "ಸುರಕ್ಷಿತ OTP ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಲು ನಿಮ್ಮ ನೋಂದಾಯಿತ 10 ಅಂಕಿಗಳ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.",
+                "lblMobile": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+                "placeholderMobile": "10 ಅಂಕಿಗಳ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ",
+                "btnText": "OTP ಕಳುಹಿಸಿ",
+                "regLink": "🌱 ಹೊಸ ರೈತರೇ? ಇಲ್ಲಿ ನೋಂದಾಯಿಸಿ",
+                "backLink": "← ಆಯ್ಕೆಗಳ ಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ"
+            },
+            "Tamil": {
+                "brandTitle": "ரைத்து மித்ரா (Rythu Mitra)",
+                "brandTagline": "உங்கள் விவசாய துணை",
+                "switchLabel": "பக்க மொழியை மாற்றவும்:",
+                "changeLink": "மொழிகளை மாற்றவும்",
+                "pageTitle": "விவசாயி உள்நுழைவு",
+                "pageSubtitle": "OTP மூலம் உள்நுழைய உங்கள் பதிவு செய்யப்பட்ட 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்.",
+                "lblMobile": "மொபைல் எண்",
+                "placeholderMobile": "10 இலக்க மொபைல் எண்ணை உள்ளிடவும்",
+                "btnText": "OTP பெறவும்",
+                "regLink": "🌱 புதிய விவசாயியா? இங்கே பதிவு செய்யவும்",
+                "backLink": "← விருப்பங்கள் பக்கத்திற்குத் திரும்பு"
+            },
+            "Marathi": {
+                "brandTitle": "रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपला कृषी साथीदार",
+                "switchLabel": "पृष्ठ भाषा बदला:",
+                "changeLink": "भाषा बदला",
+                "pageTitle": "शेतकरी लॉगिन",
+                "pageSubtitle": "सुरक्षित OTP द्वारे लॉगिन करण्यासाठी आपला 10 अंकी नोंदणीकृत मोबाईल नंबर टाका.",
+                "lblMobile": "मोबाईल नंबर",
+                "placeholderMobile": "10 अंकी मोबाईल नंबर टाका",
+                "btnText": "OTP मिळवा",
+                "regLink": "🌱 नवीन शेतकरी आहात? येथे नोंदणी करा",
+                "backLink": "← पर्यायांकडे परत जा"
+            },
+            "Malayalam": {
+                "brandTitle": "റൈതു മിത്ര (Rythu Mitra)",
+                "brandTagline": "നിങ്ങളുടെ കർഷക കൂട്ടുകാരൻ",
+                "switchLabel": "പേജ് ഭാഷ മാറ്റുക:",
+                "changeLink": "ഭാഷ മാറ്റുക",
+                "pageTitle": "കർഷക ലോഗിൻ",
+                "pageSubtitle": "OTP വഴി ലോഗിൻ ചെയ്യാൻ നിങ്ങളുടെ രജിസ്റ്റർ ചെയ്ത 10 അക്ക മൊബൈൽ നമ്പർ നൽകുക.",
+                "lblMobile": "മൊബൈൽ നമ്പർ",
+                "placeholderMobile": "10 അക്ക മൊബൈൽ നമ്പർ നൽകുക",
+                "btnText": "OTP അയക്കുക",
+                "regLink": "🌱 പുതിയ കർഷകനാണോ? ഇവിടെ രജിസ്റ്റർ ചെയ്യുക",
+                "backLink": "← തിരികെ ഓപ്ഷനുകളിലേക്ക്"
+            },
+            "Gujarati": {
+                "brandTitle": "રૈતુ મિત્ર (Rythu Mitra)",
+                "brandTagline": "તમારો વિશ્વસનીય કૃષિ સાથી",
+                "switchLabel": "પૃષ્ઠ ભાષા બદલો:",
+                "changeLink": "ભાષાઓ બદલો",
+                "pageTitle": "ખેડૂત લૉગિન",
+                "pageSubtitle": "OTP દ્વારા લૉગિન કરવા માટે તમારો રજિસ્ટર્ડ 10 અંકનો મોબાઇલ નંબર દાખલ કરો.",
+                "lblMobile": "મોબાઇલ નંબર",
+                "placeholderMobile": "10 અંકનો મોબાઇલ નંબર દાખલ કરો",
+                "btnText": "OTP મેળવો",
+                "regLink": "🌱 નવા ખેડૂત છો? અહીં નોંધણી કરો",
+                "backLink": "← વિકલ્પો પર પાછા જાઓ"
+            },
+            "Odia": {
+                "brandTitle": "ରୈତୁ ମିତ୍ର (Rythu Mitra)",
+                "brandTagline": "ଆପଣଙ୍କ ବିଶ୍ୱସ୍ତ କୃଷି ସାଥୀ",
+                "switchLabel": "ପୃଷ୍ଠା ଭାଷା ବଦଳାନ୍ତୁ:",
+                "changeLink": "ଭାଷା ବଦଳାନ୍ତୁ",
+                "pageTitle": "କୃଷକ ଲଗଇନ୍",
+                "pageSubtitle": "OTP ମାଧ୍ୟମରେ ଲଗଇନ୍ କରିବାକୁ ଆପଣଙ୍କ ପଞ୍ଜୀକୃତ 10 ଅଙ୍କ ବିଶିଷ୍ଟ ମୋବାଇଲ୍ ନମ୍ବର ପ୍ରବେଶ କରନ୍ତୁ।",
+                "lblMobile": "ମୋବାଇଲ୍ ନମ୍ବର",
+                "placeholderMobile": "10 ଅଙ୍କ ବିଶିଷ୍ଟ ମୋବାଇଲ୍ ନମ୍ବର ପ୍ରବେଶ କରନ୍ତୁ",
+                "btnText": "OTP ପାଆନ୍ତୁ",
+                "regLink": "🌱 ନୂତନ କୃଷକ କି? ଏଠାରେ ପଞ୍ଜୀକରଣ କରନ୍ତୁ",
+                "backLink": "← ବିକଳ୍ପ ପୃଷ୍ଠାକୁ ଫେରନ୍ତୁ"
+            }
+        };
+
+        const pills = document.querySelectorAll('.lang-pill-btn');
+        const uiBrandTitle = document.getElementById('ui-brand-title');
+        const uiBrandTagline = document.getElementById('ui-brand-tagline');
+        const uiSwitchLabel = document.getElementById('ui-switch-label');
+        const uiChangeLink = document.getElementById('ui-change-link');
+        const uiPageTitle = document.getElementById('ui-page-title');
+        const uiPageSubtitle = document.getElementById('ui-page-subtitle');
+        const uiLblMobile = document.getElementById('ui-lbl-mobile');
+        const inputMobile = document.getElementById('mobile');
+        const uiBtnText = document.getElementById('ui-btn-text');
+        const uiRegLink = document.getElementById('ui-reg-link');
+        const uiBackLink = document.getElementById('ui-back-link');
+        const inputActiveLang = document.getElementById('input-active-lang');
+
+        function applyLoginLanguage(langName) {
+            const t = LOGIN_TRANSLATIONS[langName] || LOGIN_TRANSLATIONS["English"];
+            if (inputActiveLang) inputActiveLang.value = langName;
+
+            if (uiBrandTitle) uiBrandTitle.textContent = t.brandTitle;
+            if (uiBrandTagline) uiBrandTagline.textContent = t.brandTagline;
+            if (uiSwitchLabel) uiSwitchLabel.textContent = t.switchLabel;
+            if (uiChangeLink) uiChangeLink.textContent = t.changeLink;
+            if (uiPageTitle) uiPageTitle.textContent = t.pageTitle;
+            if (uiPageSubtitle) uiPageSubtitle.textContent = t.pageSubtitle;
+            if (uiLblMobile) uiLblMobile.textContent = t.lblMobile;
+            if (inputMobile) inputMobile.placeholder = t.placeholderMobile;
+            if (uiBtnText) uiBtnText.textContent = t.btnText;
+            if (uiRegLink) uiRegLink.textContent = t.regLink;
+            if (uiBackLink) uiBackLink.textContent = t.backLink;
+
+            pills.forEach(p => {
+                if (p.getAttribute('data-lang') === langName) {
+                    p.classList.add('active');
+                } else {
+                    p.classList.remove('active');
+                }
+            });
+        }
+
+        pills.forEach(p => {
+            p.addEventListener('click', () => {
+                const lang = p.getAttribute('data-lang');
+                applyLoginLanguage(lang);
+            });
+        });
+
+        const currentActive = "{{ active_language|default:'Telugu' }}";
+        applyLoginLanguage(currentActive);
+    </script>
+</body>
+</html>

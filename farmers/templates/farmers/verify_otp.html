@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Verify OTP</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+
+        .otp-card {
+            background: #ffffff;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 440px;
+            padding: 34px 28px;
+            box-shadow: 0 10px 30px rgba(36, 115, 59, 0.08);
+            border: 1px solid #ddecde;
+        }
+
+        .brand-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .brand-icon {
+            font-size: 2.6rem;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+
+        h1 {
+            color: #24733b;
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .tagline {
+            color: #55755e;
+            font-size: 0.92rem;
+            font-weight: 500;
+        }
+
+        /* Language Switcher Bar */
+        .lang-switcher-container {
+            background: #f4faf4;
+            border: 1px solid #c9e4cd;
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 20px;
+        }
+
+        .lang-switcher-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            color: #46604a;
+            font-weight: 600;
+        }
+
+        .lang-change-link {
+            color: #24733b;
+            text-decoration: underline;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        .lang-change-link:hover {
+            color: #144923;
+        }
+
+        .lang-pills-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .lang-pill-btn {
+            background: #ffffff;
+            border: 1.5px solid #a8c8ad;
+            color: #1e6332;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .lang-pill-btn:hover {
+            background: #eaf6ec;
+            border-color: #24733b;
+        }
+
+        .lang-pill-btn.active {
+            background: #24733b;
+            color: #ffffff;
+            border-color: #24733b;
+            box-shadow: 0 2px 6px rgba(36, 115, 59, 0.25);
+        }
+
+        .page-title {
+            color: #1f2937;
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .mode-badge {
+            display: inline-block;
+            background: #eaf5eb;
+            color: #1e6332;
+            padding: 4px 12px;
+            border-radius: 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .mode-container {
+            text-align: center;
+        }
+
+        .page-subtitle {
+            text-align: center;
+            color: #4b5563;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            margin-bottom: 16px;
+        }
+
+        .mobile-highlight {
+            color: #1e6332;
+            font-weight: 700;
+        }
+
+        /* Demo OTP Box */
+        .demo-otp-banner {
+            background: #fefce8;
+            border: 1px solid #fef08a;
+            border-radius: 10px;
+            padding: 10px 14px;
+            text-align: center;
+            font-size: 0.88rem;
+            color: #854d0e;
+            margin-bottom: 18px;
+        }
+
+        .demo-otp-banner strong {
+            letter-spacing: 2px;
+            font-size: 1.1rem;
+            color: #713f12;
+            background: #fef9c3;
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px dashed #ca8a04;
+        }
+
+        /* Error Banner */
+        .error-banner {
+            background: #fef2f2;
+            border: 1px solid #f87171;
+            color: #991b1b;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        /* OTP Input */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .otp-input {
+            width: 100%;
+            padding: 14px;
+            text-align: center;
+            font-size: 1.6rem;
+            letter-spacing: 8px;
+            font-weight: 700;
+            color: #1f2937;
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+
+        .otp-input:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.18);
+        }
+
+        /* Submit Button */
+        .btn-verify {
+            width: 100%;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(36, 115, 59, 0.25);
+            transition: all 0.2s ease;
+        }
+
+        .btn-verify:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        /* Actions row */
+        .actions-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #edf5ed;
+            font-size: 0.86rem;
+        }
+
+        .resend-link {
+            color: #24733b;
+            font-weight: 700;
+            text-decoration: underline;
+        }
+
+        .resend-link:hover {
+            color: #144923;
+        }
+
+        .change-num-link {
+            color: #64748b;
+            text-decoration: none;
+        }
+
+        .change-num-link:hover {
+            color: #334155;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="otp-card">
+        <!-- Brand Header -->
+        <div class="brand-section">
+            <span class="brand-icon">🌾</span>
+            <h1 id="ui-brand-title">రైతు మిత్ర (Rythu Mitra)</h1>
+            <p class="tagline" id="ui-brand-tagline">మీ నమ్మకమైన వ్యవసాయ సహచరుడు</p>
+        </div>
+
+        <!-- Language Switcher Bar -->
+        <div class="lang-switcher-container">
+            <div class="lang-switcher-top">
+                <span id="ui-switch-label">పేజీ భాషను మార్చండి:</span>
+                <a href="{% url 'select_language' %}" class="lang-change-link" id="ui-change-link">భాషలను మార్చండి</a>
+            </div>
+            <div class="lang-pills-row" id="lang-pills-row">
+                {% for lang in selected_languages %}
+                    <button type="button" 
+                            class="lang-pill-btn {% if lang == active_language %}active{% endif %}"
+                            data-lang="{{ lang }}">
+                        {{ lang }}
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Mode badge -->
+        <div class="mode-container">
+            {% if otp_action == 'login' %}
+                <span class="mode-badge" id="ui-mode-badge">రైతు లాగిన్ ధృవీకరణ (Login Verification)</span>
+            {% else %}
+                <span class="mode-badge" id="ui-mode-badge">కొత్త రైతు నమోదు ధృవీకరణ (Registration Verification)</span>
+            {% endif %}
+        </div>
+
+        <!-- Heading -->
+        <h2 class="page-title" id="ui-page-title">మొబైల్ ధృవీకరణ (Verify OTP)</h2>
+        <p class="page-subtitle" id="ui-page-subtitle">
+            మీ మొబైల్ నంబర్ <span class="mobile-highlight">{{ masked_mobile }}</span> కు 6 అంకెల OTP పంపబడింది.
+            {% if farmer_name %}
+                <br>రైతు: <strong>{{ farmer_name }}</strong>
+            {% endif %}
+        </p>
+
+        <!-- Development Hint -->
+        {% if demo_otp %}
+        <div class="demo-otp-banner">
+            <span id="ui-demo-hint">💡 టెర్మినల్ / కన్సోల్ OTP:</span> <strong>{{ demo_otp }}</strong>
+        </div>
+        {% endif %}
+
+        <!-- Error Handling -->
+        {% if error %}
+        <div class="error-banner">
+            <span>⚠️ {{ error }}</span>
+        </div>
+        {% endif %}
+
+        <!-- OTP Verification Form -->
+        <form method="POST" id="otp-form">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="otp" id="ui-lbl-otp">6 అంకెల OTP ని నమోదు చేయండి (Enter 6-digit OTP)</label>
+                <input 
+                    type="text" 
+                    id="otp" 
+                    name="otp" 
+                    class="otp-input"
+                    placeholder="••••••" 
+                    pattern="[0-9]{6}" 
+                    maxlength="6" 
+                    inputmode="numeric" 
+                    required 
+                    autofocus
+                >
+            </div>
+
+            <button type="submit" class="btn-verify" id="ui-btn-verify">
+                <span id="ui-btn-text">OTP ధృవీకరించండి (Verify OTP) &rarr;</span>
+            </button>
+        </form>
+
+        <!-- Actions -->
+        <div class="actions-row">
+            <a href="{% url 'resend_otp' %}" class="resend-link" id="ui-resend-link">
+                🔄 మళ్లీ OTP పంపండి (Resend OTP)
+            </a>
+            {% if otp_action == 'login' %}
+                <a href="{% url 'login_farmer' %}" class="change-num-link" id="ui-change-num">
+                    &larr; నంబర్ మార్చండి (Change)
+                </a>
+            {% else %}
+                <a href="{% url 'register_farmer' %}" class="change-num-link" id="ui-change-num">
+                    &larr; వివరాలు మార్చండి (Edit)
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Multi-Language Translations for OTP Verification Page -->
+    <script>
+        const OTP_TRANSLATIONS = {
+            "Telugu": {
+                "brandTitle": "రైతు మిత్ర (Rythu Mitra)",
+                "brandTagline": "మీ నమ్మకమైన వ్యవసాయ సహచరుడు",
+                "switchLabel": "పేజీ భాషను మార్చండి:",
+                "changeLink": "భాషలను మార్చండి",
+                "pageTitle": "మొబైల్ ధృవీకరణ (Verify OTP)",
+                "lblOtp": "6 అంకెల OTP ని నమోదు చేయండి",
+                "btnVerify": "OTP ధృవీకరించండి (Verify OTP) →",
+                "resendLink": "🔄 మళ్లీ OTP పంపండి (Resend OTP)",
+                "changeNum": "← నంబర్ మార్చండి (Change)"
+            },
+            "English": {
+                "brandTitle": "Rythu Mitra",
+                "brandTagline": "Your Farming Companion & Advisory",
+                "switchLabel": "Switch Page Language:",
+                "changeLink": "Change Languages",
+                "pageTitle": "Verify Mobile OTP",
+                "lblOtp": "Enter the 6-digit OTP received",
+                "btnVerify": "Verify & Proceed →",
+                "resendLink": "🔄 Resend OTP",
+                "changeNum": "← Change Number"
+            },
+            "Hindi": {
+                "brandTitle": "रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपका विश्वसनीय कृषि साथी",
+                "switchLabel": "पृष्ठ की भाषा बदलें:",
+                "changeLink": "भाषाएं बदलें",
+                "pageTitle": "मोबाइल सत्यापन (OTP)",
+                "lblOtp": "प्राप्त 6 अंकों का OTP दर्ज करें",
+                "btnVerify": "सत्यापित करें और आगे बढ़ें →",
+                "resendLink": "🔄 OTP पुनः भेजें",
+                "changeNum": "← नंबर बदलें"
+            },
+            "Kannada": {
+                "brandTitle": "ರೈತು ಮಿತ್ರ (Rythu Mitra)",
+                "brandTagline": "ನಿಮ್ಮ ವಿಶ್ವಾಸಾರ್ಹ ಕೃಷಿ ಸಂಗಾತಿ",
+                "switchLabel": "ಪುಟದ ಭಾಷೆಯನ್ನು ಬದಲಾಯಿಸಿ:",
+                "changeLink": "ಭಾಷೆಗಳನ್ನು ಬದಲಾಯಿಸಿ",
+                "pageTitle": "ಮೊಬೈಲ್ ಪರಿಶೀಲನೆ (OTP)",
+                "lblOtp": "ಸ್ವೀಕರಿಸಿದ 6 ಅಂಕಿಗಳ OTP ನಮೂದಿಸಿ",
+                "btnVerify": "ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ →",
+                "resendLink": "🔄 OTP ಮರುಕಳುಹಿಸಿ",
+                "changeNum": "← ಸಂಖ್ಯೆ ಬದಲಾಯಿಸಿ"
+            },
+            "Tamil": {
+                "brandTitle": "ரைத்து மித்ரா (Rythu Mitra)",
+                "brandTagline": "உங்கள் விவசாய துணை",
+                "switchLabel": "பக்க மொழியை மாற்றவும்:",
+                "changeLink": "மொழிகளை மாற்றவும்",
+                "pageTitle": "மொபைல் சரிபார்ப்பு (OTP)",
+                "lblOtp": "பெறப்பட்ட 6 இலக்க OTP ஐ உள்ளிடவும்",
+                "btnVerify": "சரிபார்த்து தொடரவும் →",
+                "resendLink": "🔄 OTP மீண்டும் அனுப்பவும்",
+                "changeNum": "← எண்ணை மாற்றவும்"
+            },
+            "Marathi": {
+                "brandTitle": "रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपला कृषी साथीदार",
+                "switchLabel": "पृष्ठ भाषा बदला:",
+                "changeLink": "भाषा बदला",
+                "pageTitle": "मोबाईल पडताळणी (OTP)",
+                "lblOtp": "मिळालेला 6 अंकी OTP टाका",
+                "btnVerify": "पडताळणी करा आणि पुढे जा →",
+                "resendLink": "🔄 OTP पुन्हा पाठवा",
+                "changeNum": "← नंबर बदला"
+            },
+            "Malayalam": {
+                "brandTitle": "റൈതു മിത്ര (Rythu Mitra)",
+                "brandTagline": "നിങ്ങളുടെ കർഷക കൂട്ടുകാരൻ",
+                "switchLabel": "പേജ് ഭാഷ മാറ്റുക:",
+                "changeLink": "ഭാഷ മാറ്റുക",
+                "pageTitle": "മൊബൈൽ പരിശോധന (OTP)",
+                "lblOtp": "ലഭിച്ച 6 അക്ക OTP നൽകുക",
+                "btnVerify": "സ്ഥിരീകരിച്ച് തുടരുക →",
+                "resendLink": "🔄 OTP വീണ്ടും അയക്കുക",
+                "changeNum": "← നമ്പർ മാറ്റുക"
+            },
+            "Gujarati": {
+                "brandTitle": "રૈતુ મિત્ર (Rythu Mitra)",
+                "brandTagline": "તમારો વિશ્વસનીય કૃષિ સાથી",
+                "switchLabel": "પૃષ્ઠ ભાષા બદલો:",
+                "changeLink": "ભાષાઓ બદલો",
+                "pageTitle": "મોબાઇલ ચકાસણી (OTP)",
+                "lblOtp": "મળેલો 6 અંકનો OTP દાખલ કરો",
+                "btnVerify": "ચકાસો અને આગળ વધો →",
+                "resendLink": "🔄 OTP ફરીથી મોકલો",
+                "changeNum": "← નંબર બદલો"
+            },
+            "Odia": {
+                "brandTitle": "ରୈତୁ ମିତ୍ର (Rythu Mitra)",
+                "brandTagline": "ଆପଣଙ୍କ ବିଶ୍ୱସ୍ତ କୃଷି ସାଥୀ",
+                "switchLabel": "ପୃଷ୍ଠା ଭାଷା ବଦଳାନ୍ତୁ:",
+                "changeLink": "ଭାଷା ବଦଳାନ୍ତୁ",
+                "pageTitle": "ମୋବାଇଲ୍ ଯାଞ୍ଚ (OTP)",
+                "lblOtp": "ପ୍ରାପ୍ତ 6 ଅଙ୍କ ବିଶିଷ୍ଟ OTP ପ୍ରବେଶ କରନ୍ତୁ",
+                "btnVerify": "ଯାଞ୍ଚ କରି ଆଗକୁ ବଢ଼ନ୍ତୁ →",
+                "resendLink": "🔄 OTP ପୁନଃ ପଠାନ୍ତୁ",
+                "changeNum": "← ନମ୍ବର ବଦଳାନ୍ତୁ"
+            }
+        };
+
+        const pills = document.querySelectorAll('.lang-pill-btn');
+        const uiBrandTitle = document.getElementById('ui-brand-title');
+        const uiBrandTagline = document.getElementById('ui-brand-tagline');
+        const uiSwitchLabel = document.getElementById('ui-switch-label');
+        const uiChangeLink = document.getElementById('ui-change-link');
+        const uiPageTitle = document.getElementById('ui-page-title');
+        const uiLblOtp = document.getElementById('ui-lbl-otp');
+        const uiBtnText = document.getElementById('ui-btn-text');
+        const uiResendLink = document.getElementById('ui-resend-link');
+        const uiChangeNum = document.getElementById('ui-change-num');
+
+        function applyOtpLanguage(langName) {
+            const t = OTP_TRANSLATIONS[langName] || OTP_TRANSLATIONS["English"];
+
+            if (uiBrandTitle) uiBrandTitle.textContent = t.brandTitle;
+            if (uiBrandTagline) uiBrandTagline.textContent = t.brandTagline;
+            if (uiSwitchLabel) uiSwitchLabel.textContent = t.switchLabel;
+            if (uiChangeLink) uiChangeLink.textContent = t.changeLink;
+            if (uiPageTitle) uiPageTitle.textContent = t.pageTitle;
+            if (uiLblOtp) uiLblOtp.textContent = t.lblOtp;
+            if (uiBtnText) uiBtnText.textContent = t.btnVerify;
+            if (uiResendLink) uiResendLink.textContent = t.resendLink;
+            if (uiChangeNum) uiChangeNum.textContent = t.changeNum;
+
+            pills.forEach(p => {
+                if (p.getAttribute('data-lang') === langName) {
+                    p.classList.add('active');
+                } else {
+                    p.classList.remove('active');
+                }
+            });
+        }
+
+        pills.forEach(p => {
+            p.addEventListener('click', () => {
+                const lang = p.getAttribute('data-lang');
+                applyOtpLanguage(lang);
+            });
+        });
+
+        const currentActive = "{{ active_language|default:'Telugu' }}";
+        applyOtpLanguage(currentActive);
+    </script>
+</body>
+</html>

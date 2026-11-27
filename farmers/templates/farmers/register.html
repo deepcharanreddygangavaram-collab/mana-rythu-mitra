@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Farmer Registration</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px 15px;
+            transition: background 0.3s;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 6px 22px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e1eedd;
+        }
+
+        /* Map Section (Instamart style) */
+        .map-section {
+            background: #fcfdfc;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 14px;
+            padding: 14px;
+            margin: 18px 0 14px;
+        }
+
+        .map-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .map-section-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #24733b;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-current-location {
+            background: #24733b;
+            color: white;
+            border: none;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(36, 115, 59, 0.2);
+        }
+
+        .btn-current-location:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 9px 34px 9px 12px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: white;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 2px rgba(36, 115, 59, 0.15);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6b7280;
+            pointer-events: none;
+        }
+
+        .search-results-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            z-index: 1000;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            margin-top: 4px;
+        }
+
+        .search-result-item {
+            padding: 9px 12px;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            line-height: 1.3;
+        }
+
+        .search-result-item:hover {
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        #reg-map {
+            width: 100%;
+            height: 250px;
+            border-radius: 10px;
+            border: 1px solid #c9e4cd;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .map-instructions {
+            font-size: 0.8rem;
+            color: #555;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .map-status-pill {
+            background: #eef7ee;
+            color: #1e6332;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.76rem;
+        }
+
+        .confirm-location-box {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .confirm-location-text {
+            font-size: 0.82rem;
+            color: #166534;
+            line-height: 1.35;
+        }
+
+        .btn-confirm-location {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-confirm-location:hover {
+            background: #15803d;
+        }
+
+        .brand-header {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            color: #24733b;
+            font-size: 1.65rem;
+            margin-bottom: 2px;
+        }
+
+        .sub-desc {
+            color: #555;
+            font-size: 0.92rem;
+            margin-bottom: 12px;
+        }
+
+        h3 {
+            color: #1f2937;
+            font-size: 1.2rem;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        /* Language Switcher Bar */
+        .lang-switcher-container {
+            background: #f4faf4;
+            border: 1px solid #c9e4cd;
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 18px;
+        }
+
+        .lang-switcher-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            color: #46604a;
+            font-weight: 600;
+        }
+
+        .lang-change-link {
+            color: #24733b;
+            text-decoration: underline;
+            font-weight: 700;
+        }
+
+        .lang-change-link:hover {
+            color: #144923;
+        }
+
+        .lang-pills-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .lang-pill-btn {
+            background: #ffffff;
+            border: 1.5px solid #a8c8ad;
+            color: #1e6332;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .lang-pill-btn:hover {
+            background: #eaf6ec;
+            border-color: #24733b;
+        }
+
+        .lang-pill-btn.active {
+            background: #24733b;
+            color: #ffffff;
+            border-color: #24733b;
+            box-shadow: 0 2px 6px rgba(36, 115, 59, 0.25);
+        }
+
+        label {
+            display: block;
+            margin-top: 14px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #374151;
+            transition: all 0.2s;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 11px 12px;
+            margin-top: 5px;
+            border: 1px solid #bbb;
+            border-radius: 7px;
+            font-size: 0.95rem;
+            outline: none;
+            background: white;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 2px rgba(36, 115, 59, 0.2);
+        }
+
+        button.btn-register {
+            width: 100%;
+            padding: 13px;
+            margin-top: 22px;
+            background: #24733b;
+            color: white;
+            border: 0;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(36, 115, 59, 0.25);
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button.btn-register:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        .error {
+            background: #fee2e2;
+            border: 1px solid #f87171;
+            color: #b91c1c;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="brand-header">
+            <h1 id="reg-brand-title">🌾 Rythu Mitra</h1>
+            <p class="sub-desc" id="reg-brand-tagline">Your farming companion</p>
+        </div>
+
+        <h3 id="reg-page-title">Farmer Registration</h3>
+
+        <!-- Interactive Language Switcher for Selected Languages -->
+        <div class="lang-switcher-container">
+            <div class="lang-switcher-top">
+                <span id="reg-switch-label">Switch Page Language:</span>
+                <a href="{% url 'select_language' %}" class="lang-change-link" id="reg-change-btn">Change Languages</a>
+            </div>
+            <div class="lang-pills-row" id="lang-pills-row">
+                {% for lang in selected_languages %}
+                    <button type="button" 
+                            class="lang-pill-btn {% if lang == active_language %}active{% endif %}"
+                            data-lang="{{ lang }}">
+                        {{ lang }}
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if error %}
+            <div class="error">
+                <p>{{ error }}</p>
+                {% if already_registered %}
+                    <div style="margin-top: 8px;">
+                        <a href="{% url 'login_farmer' %}?mobile={{ form_mobile }}" style="display: inline-block; background: #24733b; color: #ffffff; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 0.85rem;">
+                            🔑 లాగిన్ అవ్వండి (Login Now) &rarr;
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <form method="POST" id="farmer-reg-form">
+            {% csrf_token %}
+
+            <input type="hidden" name="active_language" id="input-active-lang" value="{{ active_language|default:'Telugu' }}">
+
+            <label for="name" id="lbl-name">Farmer's Full Name</label>
+            <input id="name" type="text" name="name"
+                   placeholder="Enter your full name"
+                   value="{{ form_name|default:'' }}"
+                   maxlength="100" required>
+
+            <label for="mobile" id="lbl-mobile">Mobile Number</label>
+            <input id="mobile" type="tel" name="mobile"
+                   placeholder="10-digit mobile number"
+                   value="{{ form_mobile|default:'' }}"
+                   pattern="[0-9]{10}" maxlength="10"
+                   inputmode="numeric" required>
+                   
+            <!-- Instamart-Style Interactive Map Picker -->
+            <div class="map-section">
+                <div class="map-section-header">
+                    <div class="map-section-title">
+                        <span>🗺️</span>
+                        <span id="reg-map-title">మీ పొలం / గ్రామం లొకేషన్ పిన్ చేయండి</span>
+                    </div>
+                    <button type="button" class="btn-current-location" id="btn-use-location" onclick="getUserCurrentLocation()">
+                        <span id="loc-icon">🎯</span>
+                        <span id="loc-btn-text">Use My Current Location</span>
+                    </button>
+                </div>
+
+                <!-- Search Village / Town / Landmark -->
+                <div class="search-wrapper">
+                    <input type="text" class="search-input" id="map-search-input"
+                           placeholder="మీ గ్రామం లేదా మండలం పేరు వెతకండి (Search village or town)..."
+                           oninput="handlePlaceSearch(this.value)">
+                    <span class="search-icon">🔍</span>
+                    <div class="search-results-dropdown" id="search-dropdown"></div>
+                </div>
+
+                <!-- Leaflet Interactive Map -->
+                <div id="reg-map"></div>
+
+                <div class="map-instructions">
+                    <span>💡 పిన్‌ను మీ పొలం వద్దకు జరపండి లేదా క్లిక్ చేయండి (Drag pin to location)</span>
+                    <span class="map-status-pill" id="map-status-text">
+                        {% if form_latitude and form_longitude %}Pinned: {{ form_latitude }}, {{ form_longitude }}{% else %}Ready to Pin{% endif %}
+                    </span>
+                </div>
+
+                <!-- Confirm Location Box -->
+                <div class="confirm-location-box">
+                    <div class="confirm-location-text" id="confirm-preview-text">
+                        మ్యాప్‌లో లొకేషన్‌ను ఎంచుకుని Confirm చేయండి (వివరాలు ఆటో-ఫిల్ అవుతాయి)
+                    </div>
+                    <button type="button" class="btn-confirm-location" id="btn-confirm-pin" onclick="confirmPinnedLocation()">
+                        ✅ Confirm Location
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hidden Coordinates -->
+            <input type="hidden" id="input-latitude" name="latitude" value="{{ form_latitude|default:'' }}">
+            <input type="hidden" id="input-longitude" name="longitude" value="{{ form_longitude|default:'' }}">
+
+            <!-- Address Fields Auto-Filled by Map with Manual Editing Permitted -->
+            <label for="state" id="lbl-state">State (రాష్ట్రం)</label>
+            <select id="state" name="state" required>
+                <option value="" id="opt-state-default">Select your state</option>
+                <option value="Andhra Pradesh" id="opt-state-ap" {% if form_state == 'Andhra Pradesh' or not form_state %}selected{% endif %}>Andhra Pradesh</option>
+                <option value="Telangana" id="opt-state-tg" {% if form_state == 'Telangana' %}selected{% endif %}>Telangana</option>
+                <option value="Karnataka" id="opt-state-ka" {% if form_state == 'Karnataka' %}selected{% endif %}>Karnataka</option>
+                <option value="Tamil Nadu" id="opt-state-tn" {% if form_state == 'Tamil Nadu' %}selected{% endif %}>Tamil Nadu</option>
+                <option value="Kerala" id="opt-state-kl" {% if form_state == 'Kerala' %}selected{% endif %}>Kerala</option>
+                <option value="Maharashtra" id="opt-state-mh" {% if form_state == 'Maharashtra' %}selected{% endif %}>Maharashtra</option>
+                <option value="Other" id="opt-state-other" {% if form_state == 'Other' %}selected{% endif %}>Other</option>
+            </select>
+
+            <label for="district" id="lbl-district">District (జిల్లా)</label>
+            <input id="district" type="text" name="district"
+                   value="{{ form_district|default:'' }}"
+                   maxlength="100" placeholder="Enter your district" required>
+
+            <label for="village" id="lbl-village">Village / Town (గ్రామం / పట్టణం)</label>
+            <input id="village" type="text" name="village"
+                   value="{{ form_village|default:'' }}"
+                   maxlength="100" placeholder="Enter your village" required>
+
+            <label for="pincode" id="lbl-pincode">PIN Code (పిన్ కోడ్ - ఐచ్ఛికం)</label>
+            <input id="pincode" type="text" name="pincode"
+                   value="{{ form_pincode|default:'' }}"
+                   maxlength="10" placeholder="e.g., 522001">
+
+            <label for="address" id="lbl-address">Detailed Farm / House Address (పొలం లేదా ఇంటి చిరునామా - ఐచ్ఛికం)</label>
+            <input id="address" type="text" name="address"
+                   value="{{ form_address|default:'' }}"
+                   placeholder="Survey no, field landmark, street name...">
+
+            
+            <button type="submit" class="btn-register" id="btn-submit-register">Register Farmer</button>
+        </form>
+
+        <div style="margin-top: 18px; text-align: center; border-top: 1px solid #edf5ed; padding-top: 14px; display: flex; flex-direction: column; gap: 10px;">
+            <a href="{% url 'login_farmer' %}" style="color: #24733b; text-decoration: none; font-weight: 700; font-size: 0.92rem;" id="link-existing-login">
+                🔑 ఇప్పటికే ఖాతా ఉందా? లాగిన్ అవ్వండి (Already registered? Login)
+            </a>
+            <a href="{% url 'auth_options' %}" style="color: #64748b; font-size: 0.85rem; text-decoration: none;" id="link-back-options">
+                &larr; ఎంపికల పేజీకి తిరిగి వెళ్లండి (Back to Options)
+            </a>
+            <a href="{% url 'schemes_list' %}" style="color: #24733b; text-decoration: none; font-weight: 700; font-size: 0.88rem; display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin-top: 4px;">
+                <span>🌾</span> <span id="link-schemes-text">View Government Schemes / ప్రభుత్వ పథకాలు &rarr;</span>
+            </a>
+        </div>
+    </div>
+
+    </div>
+
+    <!-- Registration Page Multi-Language Translations -->
+    <script>
+        const REG_TRANSLATIONS = {
+            "Telugu": {
+                "brandTitle": "🌾 రైతు మిత్ర (Rythu Mitra)",
+                "brandTagline": "మీ వ్యవసాయ సహచరుడు",
+                "pageTitle": "రైతు నమోదు ఫారమ్",
+                "switchLabel": "పేజీ భాషను మార్చండి:",
+                "changeLink": "భాషలను మార్చండి",
+                "lblName": "రైతు పూర్తి పేరు",
+                "placeholderName": "మీ పూర్తి పేరు నమోదు చేయండి",
+                "lblMobile": "మొబైల్ నంబర్",
+                "placeholderMobile": "10 అంకెల మొబైల్ సంఖ్య",
+                "lblState": "రాష్ట్రం",
+                "optStateDefault": "మీ రాష్ట్రాన్ని ఎంచుకోండి",
+                "optStateAp": "ఆంధ్రప్రదేశ్",
+                "optStateTg": "తెలంగాణ",
+                "optStateKa": "కర్ణాటక",
+                "optStateTn": "తమిళనాడు",
+                "optStateKl": "కేరళ",
+                "optStateMh": "మహారాష్ట్ర",
+                "optStateOther": "ఇతర రాష్ట్రం",
+                "lblDistrict": "జిల్లా",
+                "placeholderDistrict": "మీ జిల్లా పేరు నమోదు చేయండి",
+                "lblVillage": "గ్రామం",
+                "placeholderVillage": "మీ గ్రామం పేరు నమోదు చేయండి",
+                "btnRegister": "రైతును నమోదు చేయండి →"
+            },
+            "English": {
+                "brandTitle": "🌾 Rythu Mitra",
+                "brandTagline": "Your Farming Companion",
+                "pageTitle": "Farmer Registration Form",
+                "switchLabel": "Switch Page Language:",
+                "changeLink": "Change Languages",
+                "lblName": "Farmer's Full Name",
+                "placeholderName": "Enter your full name",
+                "lblMobile": "Mobile Number",
+                "placeholderMobile": "10-digit mobile number",
+                "lblState": "State",
+                "optStateDefault": "Select your state",
+                "optStateAp": "Andhra Pradesh",
+                "optStateTg": "Telangana",
+                "optStateKa": "Karnataka",
+                "optStateTn": "Tamil Nadu",
+                "optStateKl": "Kerala",
+                "optStateMh": "Maharashtra",
+                "optStateOther": "Other",
+                "lblDistrict": "District",
+                "placeholderDistrict": "Enter your district",
+                "lblVillage": "Village",
+                "placeholderVillage": "Enter your village",
+                "btnRegister": "Register Farmer →"
+            },
+            "Hindi": {
+                "brandTitle": "🌾 रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपका विश्वसनीय कृषि साथी",
+                "pageTitle": "किसान पंजीकरण फॉर्म",
+                "switchLabel": "पृष्ठ की भाषा बदलें:",
+                "changeLink": "भाषाएं बदलें",
+                "lblName": "किसान का पूरा नाम",
+                "placeholderName": "अपना पूरा नाम दर्ज करें",
+                "lblMobile": "मोबाइल नंबर",
+                "placeholderMobile": "10 अंकों का मोबाइल नंबर",
+                "lblState": "राज्य",
+                "optStateDefault": "अपना राज्य चुनें",
+                "optStateAp": "आंध्र प्रदेश",
+                "optStateTg": "तेलंगाना",
+                "optStateKa": "कर्नाटक",
+                "optStateTn": "तमिलनाडु",
+                "optStateKl": "केरल",
+                "optStateMh": "महाराष्ट्र",
+                "optStateOther": "अन्य",
+                "lblDistrict": "ज़िला",
+                "placeholderDistrict": "अपने ज़िले का नाम दर्ज करें",
+                "lblVillage": "गाँव",
+                "placeholderVillage": "अपने गाँव का नाम दर्ज करें",
+                "btnRegister": "किसान पंजीकृत करें →"
+            },
+            "Kannada": {
+                "brandTitle": "🌾 ರೈತು ಮಿತ್ರ (Rythu Mitra)",
+                "brandTagline": "ನಿಮ್ಮ ಕೃಷಿ ಸಂಗಾತಿ",
+                "pageTitle": "ರೈತರ ನೋಂದಣಿ ನಮೂನೆ",
+                "switchLabel": "ಪುಟದ ಭಾಷೆಯನ್ನು ಬದಲಾಯಿಸಿ:",
+                "changeLink": "ಭಾಷೆಗಳನ್ನು ಬದಲಾಯಿಸಿ",
+                "lblName": "ರೈತರ ಪೂರ್ಣ ಹೆಸರು",
+                "placeholderName": "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ",
+                "lblMobile": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+                "placeholderMobile": "10 ಅಂಕಿಗಳ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+                "lblState": "ರಾಜ್ಯ",
+                "optStateDefault": "ನಿಮ್ಮ ರಾಜ್ಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+                "optStateAp": "ಆಂಧ್ರ ಪ್ರದೇಶ",
+                "optStateTg": "ತೆಲಂಗಾಣ",
+                "optStateKa": "ಕರ್ನಾಟಕ",
+                "optStateTn": "ತಮಿಳುನಾಡು",
+                "optStateKl": "ಕೇರಳ",
+                "optStateMh": "ಮಹಾರಾಷ್ಟ್ರ",
+                "optStateOther": "ಇತರ",
+                "lblDistrict": "ಜಿಲ್ಲೆ",
+                "placeholderDistrict": "ನಿಮ್ಮ ಜಿಲ್ಲೆಯನ್ನು ನಮೂದಿಸಿ",
+                "lblVillage": "ಗ್ರಾಮ",
+                "placeholderVillage": "ನಿಮ್ಮ ಗ್ರಾಮವನ್ನು ನಮೂದಿಸಿ",
+                "btnRegister": "ರೈತರನ್ನು ನೋಂದಾಯಿಸಿ →"
+            },
+            "Tamil": {
+                "brandTitle": "🌾 ரைத்து மித்ரா (Rythu Mitra)",
+                "brandTagline": "உங்கள் விவசாய துணை",
+                "pageTitle": "விவசாயி பதிவு படிவம்",
+                "switchLabel": "பக்க மொழியை மாற்றவும்:",
+                "changeLink": "மொழிகளை மாற்ற",
+                "lblName": "விவசாயியின் முழுப் பெயர்",
+                "placeholderName": "உங்கள் முழுப் பெயரை உள்ளிடவும்",
+                "lblMobile": "கைபேசி எண்",
+                "placeholderMobile": "10 இலக்க மொபைல் எண்",
+                "lblState": "மாநிலம்",
+                "optStateDefault": "உங்கள் மாநிலத்தைத் தேர்ந்தெடுக்கவும்",
+                "optStateAp": "ஆந்திரப் பிரதேசம்",
+                "optStateTg": "தெலங்கானா",
+                "optStateKa": "கர்நாடகா",
+                "optStateTn": "தமிழ்நாடு",
+                "optStateKl": "கேரளா",
+                "optStateMh": "மகாராஷ்டிரா",
+                "optStateOther": "மற்றவை",
+                "lblDistrict": "மாவட்டம்",
+                "placeholderDistrict": "உங்கள் மாவட்டத்தை உள்ளிடவும்",
+                "lblVillage": "கிராமம்",
+                "placeholderVillage": "உங்கள் கிராமத்தை உள்ளிடவும்",
+                "btnRegister": "விவசாயியை பதிவு செய் →"
+            },
+            "Marathi": {
+                "brandTitle": "🌾 रैतु मित्र (Rythu Mitra)",
+                "brandTagline": "आपला कृषी साथीदार",
+                "pageTitle": "शेतकरी नोंदणी फॉर्म",
+                "switchLabel": "पृष्ठ भाषा बदला:",
+                "changeLink": "भाषा बदला",
+                "lblName": "शेतकऱ्याचे पूर्ण नाव",
+                "placeholderName": "आपले पूर्ण नाव प्रविष्ट करा",
+                "lblMobile": "मोबाईल नंबर",
+                "placeholderMobile": "10 अंकी मोबाईल नंबर",
+                "lblState": "राज्य",
+                "optStateDefault": "आपले राज्य निवडा",
+                "optStateAp": "आंध्र प्रदेश",
+                "optStateTg": "तेलंगणा",
+                "optStateKa": "कर्नाटक",
+                "optStateTn": "तामिळनाडू",
+                "optStateKl": "केरळ",
+                "optStateMh": "महाराष्ट्र",
+                "optStateOther": "इतर",
+                "lblDistrict": "जिल्हा",
+                "placeholderDistrict": "आपल्या जिल्ह्याचे नाव",
+                "lblVillage": "गाव",
+                "placeholderVillage": "आपल्या गावाचे नाव",
+                "btnRegister": "शेतकरी नोंदणी करा →"
+            },
+            "Malayalam": {
+                "brandTitle": "🌾 റൈതു മിത്ര (Rythu Mitra)",
+                "brandTagline": "നിങ്ങളുടെ കർഷക കൂട്ടുകാരൻ",
+                "pageTitle": "കർഷക രജിസ്ട്രേഷൻ ഫോം",
+                "switchLabel": "പേജ് ഭാഷ മാറ്റുക:",
+                "changeLink": "ഭാഷ മാറ്റുക",
+                "lblName": "കർഷകന്റെ മുഴുവൻ പേര്",
+                "placeholderName": "നിങ്ങളുടെ മുഴുവൻ പേര് നൽകുക",
+                "lblMobile": "മൊബൈൽ നമ്പർ",
+                "placeholderMobile": "10 അക്ക മൊബൈൽ നമ്പർ",
+                "lblState": "സംസ്ഥാനം",
+                "optStateDefault": "നിങ്ങളുടെ സംസ്ഥാനം തിരഞ്ഞെടുക്കുക",
+                "optStateAp": "ആന്ധ്രാപ്രദേശ്",
+                "optStateTg": "തെലങ്കാന",
+                "optStateKa": "കർണാടക",
+                "optStateTn": "തമിഴ്‌നാട്",
+                "optStateKl": "കേരളം",
+                "optStateMh": "മഹാരാഷ്ട്ര",
+                "optStateOther": "മറ്റുള്ളവ",
+                "lblDistrict": "ജില്ല",
+                "placeholderDistrict": "നിങ്ങളുടെ ജില്ല നൽകുക",
+                "lblVillage": "ഗ്രാമം",
+                "placeholderVillage": "നിങ്ങളുടെ ഗ്രാമം നൽകുക",
+                "btnRegister": "കർഷകനെ രജിസ്റ്റർ ചെയ്യുക →"
+            },
+            "Gujarati": {
+                "brandTitle": "🌾 રૈતુ મિત્ર (Rythu Mitra)",
+                "brandTagline": "તમારો કૃષિ સાથી",
+                "pageTitle": "ખેડૂત નોંધણી ફોર્મ",
+                "switchLabel": "પૃષ્ઠ ભાષા બદલો:",
+                "changeLink": "ભાષા બદલો",
+                "lblName": "ખેડૂતનું પૂરું નામ",
+                "placeholderName": "તમારું પૂરું નામ લખો",
+                "lblMobile": "મોબાઇલ નંબર",
+                "placeholderMobile": "10 અંકનો મોબાઇલ નંબર",
+                "lblState": "રાજ્ય",
+                "optStateDefault": "તમારું રાજ્ય પસંદ કરો",
+                "optStateAp": "આંધ્રપ્રદેશ",
+                "optStateTg": "તેલંગાણા",
+                "optStateKa": "કર્ણાટક",
+                "optStateTn": "તમિલનાડુ",
+                "optStateKl": "કેરળ",
+                "optStateMh": "મહારાષ્ટ્ર",
+                "optStateOther": "અન્ય",
+                "lblDistrict": "જિલ્લો",
+                "placeholderDistrict": "તમારા જિલ્લાનું નામ",
+                "lblVillage": "ગામ",
+                "placeholderVillage": "તમારા ગામનું નામ",
+                "btnRegister": "ખેડૂતની નોંધણી કરો →"
+            },
+            "Odia": {
+                "brandTitle": "🌾 ରୈତୁ ମିତ୍ର (Rythu Mitra)",
+                "brandTagline": "ଆପଣଙ୍କ କୃଷି ସାଥୀ",
+                "pageTitle": "ଚାଷୀ ପଞ୍ଜୀକରଣ ଫର୍ମ",
+                "switchLabel": "ପୃଷ୍ଠାର ଭାଷା ବଦଳାନ୍ତୁ:",
+                "changeLink": "ଭାଷା ବଦଳାନ୍ତୁ",
+                "lblName": "ଚାଷୀଙ୍କ ପୂରା ନାମ",
+                "placeholderName": "ଆପଣଙ୍କ ପୂରା ନାମ ଲେଖନ୍ତୁ",
+                "lblMobile": "ମୋବାଇଲ୍ ନମ୍ବର",
+                "placeholderMobile": "10 ଅଙ୍କ ବିଶିଷ୍ଟ ମୋବାଇଲ୍ ନମ୍ବର",
+                "lblState": "ରାଜ୍ୟ",
+                "optStateDefault": "ଆପଣଙ୍କ ରାଜ୍ୟ ଚୟନ କରନ୍ତୁ",
+                "optStateAp": "ଆନ୍ଧ୍ରପ୍ରଦେଶ",
+                "optStateTg": "ତେଲେଙ୍ଗାନା",
+                "optStateKa": "କର୍ଣ୍ଣାଟକ",
+                "optStateTn": "ତାମିଲନାଡୁ",
+                "optStateKl": "କେରଳ",
+                "optStateMh": "ମହାରାଷ୍ଟ୍ର",
+                "optStateOther": "ଅନ୍ୟାନ୍ୟ",
+                "lblDistrict": "ଜିଲ୍ଲା",
+                "placeholderDistrict": "ଆପଣଙ୍କ ଜିଲ୍ଲା ନାମ",
+                "lblVillage": "ଗ୍ରାମ",
+                "placeholderVillage": "ଆପଣଙ୍କ ଗ୍ରାମ ନାମ",
+                "btnRegister": "ଚାଷୀ ପଞ୍ଜୀକରଣ କରନ୍ତୁ →"
+            }
+        };
+
+        const pills = document.querySelectorAll('.lang-pill-btn');
+        const activeLangInput = document.getElementById('input-active-lang');
+
+        // Form elements to translate dynamically
+        const regBrandTitle = document.getElementById('reg-brand-title');
+        const regBrandTagline = document.getElementById('reg-brand-tagline');
+        const regPageTitle = document.getElementById('reg-page-title');
+        const regSwitchLabel = document.getElementById('reg-switch-label');
+        const regChangeBtn = document.getElementById('reg-change-btn');
+
+        const lblName = document.getElementById('lbl-name');
+        const inputName = document.getElementById('name');
+        const lblMobile = document.getElementById('lbl-mobile');
+        const inputMobile = document.getElementById('mobile');
+        const lblState = document.getElementById('lbl-state');
+
+        const optStateDefault = document.getElementById('opt-state-default');
+        const optStateAp = document.getElementById('opt-state-ap');
+        const optStateTg = document.getElementById('opt-state-tg');
+        const optStateKa = document.getElementById('opt-state-ka');
+        const optStateTn = document.getElementById('opt-state-tn');
+        const optStateKl = document.getElementById('opt-state-kl');
+        const optStateMh = document.getElementById('opt-state-mh');
+        const optStateOther = document.getElementById('opt-state-other');
+
+        const lblDistrict = document.getElementById('lbl-district');
+        const inputDistrict = document.getElementById('district');
+        const lblVillage = document.getElementById('lbl-village');
+        const inputVillage = document.getElementById('village');
+        const btnSubmitRegister = document.getElementById('btn-submit-register');
+
+        function switchRegistrationLanguage(langName) {
+            const t = REG_TRANSLATIONS[langName] || REG_TRANSLATIONS["English"];
+            activeLangInput.value = langName;
+
+            regBrandTitle.textContent = t.brandTitle;
+            regBrandTagline.textContent = t.brandTagline;
+            regPageTitle.textContent = t.pageTitle;
+            regSwitchLabel.textContent = t.switchLabel;
+            regChangeBtn.textContent = t.changeLink;
+
+            lblName.textContent = t.lblName;
+            inputName.placeholder = t.placeholderName;
+            lblMobile.textContent = t.lblMobile;
+            inputMobile.placeholder = t.placeholderMobile;
+            lblState.textContent = t.lblState;
+
+            optStateDefault.textContent = t.optStateDefault;
+            optStateAp.textContent = t.optStateAp;
+            optStateTg.textContent = t.optStateTg;
+            optStateKa.textContent = t.optStateKa;
+            optStateTn.textContent = t.optStateTn;
+            optStateKl.textContent = t.optStateKl;
+            optStateMh.textContent = t.optStateMh;
+            optStateOther.textContent = t.optStateOther;
+
+            lblDistrict.textContent = t.lblDistrict;
+            inputDistrict.placeholder = t.placeholderDistrict;
+            lblVillage.textContent = t.lblVillage;
+            inputVillage.placeholder = t.placeholderVillage;
+            btnSubmitRegister.textContent = t.btnRegister;
+
+            // Highlight active pill
+            pills.forEach(p => {
+                if (p.getAttribute('data-lang') === langName) {
+                    p.classList.add('active');
+                } else {
+                    p.classList.remove('active');
+                }
+            });
+        }
+
+        // Add event listeners to pills
+        pills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                const lang = pill.getAttribute('data-lang');
+                switchRegistrationLanguage(lang);
+            });
+        });
+
+        // Initialize with default or server-passed active language
+        const initialLang = activeLangInput.value || "Telugu";
+        switchRegistrationLanguage(initialLang);
+    </script>
+
+    <!-- Leaflet Map Integration Script -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let initLat = parseFloat("{{ form_latitude|default:'' }}");
+        let initLon = parseFloat("{{ form_longitude|default:'' }}");
+
+        let defaultLat = (!isNaN(initLat) && initLat !== 0) ? initLat : 16.3067;
+        let defaultLon = (!isNaN(initLon) && initLon !== 0) ? initLon : 80.4365;
+        let hasSaved = (!isNaN(initLat) && !isNaN(initLon) && initLat !== 0);
+
+        const regMap = L.map('reg-map').setView([defaultLat, defaultLon], hasSaved ? 14 : 9);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(regMap);
+
+        const pinIcon = L.icon({
+            iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+            shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+
+        let marker = L.marker([defaultLat, defaultLon], {
+            draggable: true,
+            icon: pinIcon
+        }).addTo(regMap);
+
+        marker.on('dragend', function() {
+            const pos = marker.getLatLng();
+            fetchReverseGeocode(pos.lat, pos.lng);
+        });
+
+        regMap.on('click', function(e) {
+            marker.setLatLng(e.latlng);
+            fetchReverseGeocode(e.latlng.lat, e.latlng.lng);
+        });
+
+        function fetchReverseGeocode(lat, lon) {
+            document.getElementById('map-status-text').innerText = "Fetching address...";
+            
+            fetch(`/api/reverse-geocode/?lat=${lat}&lon=${lon}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('map-status-text').innerText = `Pinned: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                        
+                        let previewStr = `<strong>గుర్తించబడిన ప్రదేశం:</strong> ${data.village || ''} ${data.district ? ', ' + data.district : ''} ${data.state ? ', ' + data.state : ''} (PIN: ${data.pincode || 'N/A'})`;
+                        document.getElementById('confirm-preview-text').innerHTML = previewStr;
+                        
+                        window.pendingLocation = {
+                            lat: lat,
+                            lon: lon,
+                            state: data.state,
+                            district: data.district,
+                            village: data.village,
+                            pincode: data.pincode,
+                            address: data.address
+                        };
+
+                        marker.bindPopup(`<b>Detected:</b><br>${data.village || ''}, ${data.district || ''}`).openPopup();
+                    } else {
+                        document.getElementById('map-status-text').innerText = `Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                        window.pendingLocation = { lat: lat, lon: lon };
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('map-status-text').innerText = `Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                    window.pendingLocation = { lat: lat, lon: lon };
+                });
+        }
+
+        function getUserCurrentLocation() {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser.");
+                return;
+            }
+
+            const btnText = document.getElementById('loc-btn-text');
+            const btnIcon = document.getElementById('loc-icon');
+            btnText.innerText = "Locating...";
+            btnIcon.innerText = "⏳";
+
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    btnText.innerText = "Use My Current Location";
+                    btnIcon.innerText = "🎯";
+
+                    regMap.flyTo([lat, lon], 15);
+                    marker.setLatLng([lat, lon]);
+                    fetchReverseGeocode(lat, lon);
+                },
+                function() {
+                    btnText.innerText = "Use My Current Location";
+                    btnIcon.innerText = "🎯";
+                    alert("Location access was denied or unavailable. You can search or enter manually.");
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        let searchTimer = null;
+        function handlePlaceSearch(query) {
+            clearTimeout(searchTimer);
+            const dropdown = document.getElementById('search-dropdown');
+            
+            if (!query || query.trim().length < 2) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            searchTimer = setTimeout(() => {
+                fetch(`/api/search-location/?q=${encodeURIComponent(query.trim())}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success && data.results && data.results.length > 0) {
+                            dropdown.innerHTML = '';
+                            data.results.forEach(item => {
+                                const div = document.createElement('div');
+                                div.className = 'search-result-item';
+                                div.innerHTML = `<strong>${item.name || item.village || 'Place'}</strong> <small style="color: #64748b;">${item.display_name}</small>`;
+                                div.onclick = function() {
+                                    selectSearchResult(item);
+                                };
+                                dropdown.appendChild(div);
+                            });
+                            dropdown.style.display = 'block';
+                        } else {
+                            dropdown.style.display = 'none';
+                        }
+                    })
+                    .catch(() => {
+                        dropdown.style.display = 'none';
+                    });
+            }, 350);
+        }
+
+        function selectSearchResult(item) {
+            document.getElementById('search-dropdown').style.display = 'none';
+            document.getElementById('map-search-input').value = item.display_name;
+
+            const lat = item.latitude;
+            const lon = item.longitude;
+
+            regMap.flyTo([lat, lon], 14);
+            marker.setLatLng([lat, lon]);
+            fetchReverseGeocode(lat, lon);
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.search-wrapper')) {
+                document.getElementById('search-dropdown').style.display = 'none';
+            }
+        });
+
+        function confirmPinnedLocation() {
+            const loc = window.pendingLocation;
+            if (!loc || !loc.lat) {
+                const pos = marker.getLatLng();
+                window.pendingLocation = { lat: pos.lat, lon: pos.lng };
+            }
+
+            const finalLoc = window.pendingLocation;
+            document.getElementById('input-latitude').value = finalLoc.lat.toFixed(6);
+            document.getElementById('input-longitude').value = finalLoc.lon.toFixed(6);
+
+            if (finalLoc.state) {
+                const stateSelect = document.getElementById('state');
+                let found = false;
+                for (let i = 0; i < stateSelect.options.length; i++) {
+                    if (stateSelect.options[i].value.toLowerCase() === finalLoc.state.toLowerCase()) {
+                        stateSelect.selectedIndex = i;
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found && finalLoc.state) {
+                    stateSelect.value = "Andhra Pradesh";
+                }
+            }
+            if (finalLoc.district) document.getElementById('district').value = finalLoc.district;
+            if (finalLoc.village) document.getElementById('village').value = finalLoc.village;
+            if (finalLoc.pincode) document.getElementById('pincode').value = finalLoc.pincode;
+            if (finalLoc.address && !document.getElementById('address').value) {
+                document.getElementById('address').value = finalLoc.address;
+            }
+
+            document.getElementById('confirm-preview-text').innerHTML = `
+                <span style="color: #16a34a; font-weight: 700;">✅ లొకేషన్ ధృవీకరించబడింది (Location Confirmed)!</span><br>
+                ${finalLoc.village || ''}, ${finalLoc.district || ''}, ${finalLoc.state || ''} (${finalLoc.lat.toFixed(4)}, ${finalLoc.lon.toFixed(4)})
+            `;
+        }
+    </script>
+</body>
+</html>

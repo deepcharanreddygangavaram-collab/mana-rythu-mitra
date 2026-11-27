@@ -1,0 +1,17 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+db.sqlite3
+db_backup_before_deployment.sqlite3
+.env
+.env.*
+!.env.example
+staticfiles/
+media/
+.vscode/
+# Temporary testing files
+scratch/
+
+# Java practice files
+config/threads.java

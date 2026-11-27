@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rythu Mitra - Buyer Profile & Business Location</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            min-height: 100vh;
+            padding: 20px 14px 40px;
+        }
+
+        .container {
+            max-width: 660px;
+            margin: 0 auto;
+        }
+
+        /* Nav Header */
+        .buyer-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 12px 18px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            border: 1px solid #ddecde;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+
+        .buyer-nav-brand {
+            font-weight: 700;
+            color: #24733b;
+            font-size: 1.15rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .buyer-nav-links {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .nav-btn {
+            font-size: 0.85rem;
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: #f4faf4;
+            border: 1px solid #c9e4cd;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            background: #e4f4e6;
+        }
+
+        /* Card */
+        .card {
+            background: white;
+            border-radius: 18px;
+            padding: 28px 24px;
+            border: 1px solid #ddecde;
+            box-shadow: 0 8px 24px rgba(36, 115, 59, 0.06);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            color: #24733b;
+            font-size: 1.45rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .card-subtitle {
+            color: #555;
+            font-size: 0.9rem;
+        }
+
+        /* Buyer Badge */
+        .buyer-badge-card {
+            background: #f8fbf8;
+            border: 1px solid #ddecde;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .buyer-name-tag {
+            font-weight: 700;
+            color: #1f2937;
+            font-size: 1.05rem;
+        }
+
+        .buyer-type-tag {
+            color: #0369a1;
+            background: #e0f2fe;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-top: 4px;
+        }
+
+        .location-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+
+        .status-saved {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .status-missing {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        /* Map Section */
+        .map-section {
+            background: #fcfdfc;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+
+        .map-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .map-section-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #24733b;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-current-location {
+            background: #24733b;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(36, 115, 59, 0.25);
+        }
+
+        .btn-current-location:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        /* Search input */
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 38px 10px 14px;
+            border: 1.5px solid #c9e4cd;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            background: white;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.15);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6b7280;
+            pointer-events: none;
+        }
+
+        .search-results-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            z-index: 1000;
+            max-height: 220px;
+            overflow-y: auto;
+            display: none;
+            margin-top: 4px;
+        }
+
+        .search-result-item {
+            padding: 10px 14px;
+            font-size: 0.88rem;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            line-height: 1.35;
+        }
+
+        .search-result-item:hover {
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        #buyer-map {
+            width: 100%;
+            height: 280px;
+            border-radius: 12px;
+            border: 1px solid #c9e4cd;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .map-instructions {
+            font-size: 0.82rem;
+            color: #555;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 4px 2px;
+        }
+
+        .map-status-pill {
+            background: #eef7ee;
+            color: #1e6332;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .confirm-location-box {
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-top: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .confirm-location-text {
+            font-size: 0.85rem;
+            color: #166534;
+            line-height: 1.4;
+        }
+
+        .btn-confirm-location {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-confirm-location:hover {
+            background: #15803d;
+        }
+
+        /* Form Grid */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 580px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 5px;
+        }
+
+        input[type="text"], input[type="tel"], textarea, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            background: white;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: #24733b;
+            box-shadow: 0 0 0 2px rgba(36, 115, 59, 0.15);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 64px;
+        }
+
+        .coordinates-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .coordinates-row input {
+            background: #f8fafc;
+            color: #475569;
+            font-family: monospace;
+            font-size: 0.88rem;
+        }
+
+        .btn-save {
+            width: 100%;
+            background: #24733b;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(36, 115, 59, 0.25);
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-save:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            border: 1px solid #86efac;
+            color: #15803d;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #b91c1c;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Top Nav -->
+        <div class="buyer-nav">
+            <a href="{% url 'marketplace_browse' %}" class="buyer-nav-brand">
+                🏪 Rythu Mitra Buyers
+            </a>
+            <div class="buyer-nav-links">
+                <a href="{% url 'marketplace_browse' %}" class="nav-btn">🛒 Browse Crops</a>
+                <a href="{% url 'buyer_my_offers' %}" class="nav-btn">📑 My Offers</a>
+                <a href="{% url 'buyer_logout' %}" class="nav-btn" style="color: #b91c1c; border-color: #fca5a5;">Logout</a>
+            </div>
+        </div>
+
+        {% if success_message %}
+            <div class="alert-success">
+                <span>✅</span>
+                <span>{{ success_message }}</span>
+            </div>
+        {% endif %}
+
+        {% if error_message %}
+            <div class="alert-error">
+                <span>⚠️</span>
+                <span>{{ error_message }}</span>
+            </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-header">
+                <h1 class="card-title">కొనుగోలుదారు ప్రొఫైల్ & వ్యాపార లొకేషన్</h1>
+                <p class="card-subtitle">Buyer Profile & Business / Warehouse Location</p>
+            </div>
+
+            <!-- Buyer Snapshot -->
+            <div class="buyer-badge-card">
+                <div>
+                    <div class="buyer-name-tag">🏢 {{ buyer.business_name }}</div>
+                    <div style="font-size: 0.88rem; color: #4b5563;">👤 {{ buyer.contact_name }} &bull; 📱 +91 {{ buyer.mobile }}</div>
+                    <span class="buyer-type-tag">{{ buyer.get_business_type_display }}</span>
+                </div>
+                <div>
+                    {% if buyer.has_location %}
+                        <span class="location-status-badge status-saved">
+                            📍 లొకేషన్ సేవ్ చేయబడింది (Location Pinned)
+                        </span>
+                    {% else %}
+                        <span class="location-status-badge status-missing">
+                            ⚠️ లొకేషన్ ఇంకా పిన్ చేయలేదు (No Pin Yet)
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Map Picker Section (Instamart style) -->
+            <div class="map-section">
+                <div class="map-section-header">
+                    <div class="map-section-title">
+                        <span>📍</span>
+                        <span>దుకాణం, గోదాము లేదా సేకరణ కేంద్రం లొకేషన్ పిన్ చేయండి</span>
+                    </div>
+                    <button type="button" class="btn-current-location" id="btn-use-location" onclick="getUserCurrentLocation()">
+                        <span id="loc-icon">🎯</span>
+                        <span id="loc-btn-text">Use My Current Location</span>
+                    </button>
+                </div>
+
+                <!-- Place Search -->
+                <div class="search-wrapper">
+                    <input type="text" class="search-input" id="map-search-input"
+                           placeholder="మీ వ్యాపార చిరునామా, గోదాము, మార్కెట్ లేదా మండీని వెతకండి (Search warehouse, mandi, shop)..."
+                           oninput="handlePlaceSearch(this.value)">
+                    <span class="search-icon">🔍</span>
+                    <div class="search-results-dropdown" id="search-dropdown"></div>
+                </div>
+
+                <!-- Leaflet Interactive Map -->
+                <div id="buyer-map"></div>
+
+                <div class="map-instructions">
+                    <span>💡 పిన్‌ను మీ వ్యాపార స్థానానికి తరలించండి లేదా మ్యాప్‌పై క్లిక్ చేయండి (Drag pin or click)</span>
+                    <span class="map-status-pill" id="map-status-text">
+                        {% if buyer.has_location %}Pinned: {{ buyer.latitude|floatformat:4 }}, {{ buyer.longitude|floatformat:4 }}{% else %}Ready to Pin{% endif %}
+                    </span>
+                </div>
+
+                <!-- Confirm Location Box -->
+                <div class="confirm-location-box">
+                    <div class="confirm-location-text" id="confirm-preview-text">
+                        {% if buyer.has_location %}
+                            <strong>ప్రస్తుత స్థానం:</strong> {{ buyer.village_or_town }}, {{ buyer.district }}, {{ buyer.state }}
+                        {% else %}
+                            లొకేషన్‌ను ఎంచుకుని 'Confirm Location' బటన్ నొక్కండి
+                        {% endif %}
+                    </div>
+                    <button type="button" class="btn-confirm-location" id="btn-confirm-pin" onclick="confirmPinnedLocation()">
+                        ✅ Confirm Business Location
+                    </button>
+                </div>
+            </div>
+
+            <!-- Editable Form Fields -->
+            <form method="POST" action="{% url 'buyer_profile' %}" id="buyer-profile-form">
+                {% csrf_token %}
+
+                <input type="hidden" id="input-latitude" name="latitude" value="{{ buyer.latitude|default:'' }}">
+                <input type="hidden" id="input-longitude" name="longitude" value="{{ buyer.longitude|default:'' }}">
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="field-business-name">Business / Firm Name (సంస్థ పేరు) *</label>
+                        <input type="text" id="field-business-name" name="business_name" value="{{ buyer.business_name }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-contact-name">Contact Person Name (సంప్రదించవలసిన వ్యక్తి) *</label>
+                        <input type="text" id="field-contact-name" name="contact_name" value="{{ buyer.contact_name }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-business-type">Business Type (వ్యాపార రకం) *</label>
+                        <select id="field-business-type" name="business_type" required>
+                            {% for code, label in business_type_choices %}
+                                <option value="{{ code }}" {% if buyer.business_type == code %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-mobile">Mobile Number (మొబైల్ నంబర్)</label>
+                        <input type="tel" id="field-mobile" value="{{ buyer.mobile }}" disabled style="background: #f1f5f9; cursor: not-allowed;">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-state">State (రాష్ట్రం) *</label>
+                        <input type="text" id="field-state" name="state" value="{{ buyer.state }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-district">District (జిల్లా) *</label>
+                        <input type="text" id="field-district" name="district" value="{{ buyer.district }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-village">Village / Town / Mandi (పట్టణం / మార్కెట్ మండీ) *</label>
+                        <input type="text" id="field-village" name="village_or_town" value="{{ buyer.village_or_town }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-pincode">PIN Code (పిన్ కోడ్)</label>
+                        <input type="text" id="field-pincode" name="pincode" value="{{ buyer.pincode|default:'' }}" placeholder="e.g., 522001">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="field-address">Shop / Warehouse Address (దుకాణం / గోదాము చిరునామా)</label>
+                        <textarea id="field-address" name="business_address" placeholder="Shop no, market yard gate, street, landmark...">{{ buyer.business_address|default:'' }}</textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Business Coordinates (అక్షాంశం & రేఖాంశం)</label>
+                        <div class="coordinates-row">
+                            <input type="text" id="display-lat" value="Lat: {{ buyer.latitude|default:'Not set' }}" readonly>
+                            <input type="text" id="display-lon" value="Lon: {{ buyer.longitude|default:'Not set' }}" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-save">
+                    💾 వ్యాపార వివరాలను భద్రపరచండి (Save Business Profile & Location)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let savedLat = parseFloat("{{ buyer.latitude|default:'' }}");
+        let savedLon = parseFloat("{{ buyer.longitude|default:'' }}");
+
+        let defaultLat = (!isNaN(savedLat) && savedLat !== 0) ? savedLat : 16.3067;
+        let defaultLon = (!isNaN(savedLon) && savedLon !== 0) ? savedLon : 80.4365;
+        let hasInitialLocation = (!isNaN(savedLat) && !isNaN(savedLon) && savedLat !== 0);
+
+        const map = L.map('buyer-map').setView([defaultLat, defaultLon], hasInitialLocation ? 14 : 9);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        const pinIcon = L.icon({
+            iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+            shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+
+        let marker = L.marker([defaultLat, defaultLon], {
+            draggable: true,
+            icon: pinIcon
+        }).addTo(map);
+
+        if (hasInitialLocation) {
+            marker.bindPopup("<b>{{ buyer.business_name }}</b><br>{{ buyer.village_or_town }}, {{ buyer.district }}").openPopup();
+        }
+
+        marker.on('dragend', function() {
+            const position = marker.getLatLng();
+            fetchReverseGeocode(position.lat, position.lng);
+        });
+
+        map.on('click', function(e) {
+            marker.setLatLng(e.latlng);
+            fetchReverseGeocode(e.latlng.lat, e.latlng.lng);
+        });
+
+        function fetchReverseGeocode(lat, lon) {
+            document.getElementById('map-status-text').innerText = "Fetching address...";
+            
+            fetch(`/api/reverse-geocode/?lat=${lat}&lon=${lon}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('map-status-text').innerText = `Pinned: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                        
+                        let previewStr = `<strong>గుర్తించబడిన స్థానం:</strong> ${data.village || ''} ${data.district ? ', ' + data.district : ''} ${data.state ? ', ' + data.state : ''} (PIN: ${data.pincode || 'N/A'})`;
+                        document.getElementById('confirm-preview-text').innerHTML = previewStr;
+                        
+                        window.pendingLocation = {
+                            lat: lat,
+                            lon: lon,
+                            state: data.state,
+                            district: data.district,
+                            village: data.village,
+                            pincode: data.pincode,
+                            address: data.address
+                        };
+
+                        marker.bindPopup(`<b>Business Location:</b><br>${data.village || ''}, ${data.district || ''}`).openPopup();
+                    } else {
+                        document.getElementById('map-status-text').innerText = `Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                        window.pendingLocation = { lat: lat, lon: lon };
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('map-status-text').innerText = `Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                    window.pendingLocation = { lat: lat, lon: lon };
+                });
+        }
+
+        function getUserCurrentLocation() {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser.");
+                return;
+            }
+
+            const btnText = document.getElementById('loc-btn-text');
+            const btnIcon = document.getElementById('loc-icon');
+            btnText.innerText = "Locating...";
+            btnIcon.innerText = "⏳";
+
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    btnText.innerText = "Use My Current Location";
+                    btnIcon.innerText = "🎯";
+
+                    map.flyTo([lat, lon], 15);
+                    marker.setLatLng([lat, lon]);
+                    fetchReverseGeocode(lat, lon);
+                },
+                function() {
+                    btnText.innerText = "Use My Current Location";
+                    btnIcon.innerText = "🎯";
+                    alert("Location access was denied or unavailable. You can search or pin manually.");
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        let searchTimer = null;
+        function handlePlaceSearch(query) {
+            clearTimeout(searchTimer);
+            const dropdown = document.getElementById('search-dropdown');
+            
+            if (!query || query.trim().length < 2) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            searchTimer = setTimeout(() => {
+                fetch(`/api/search-location/?q=${encodeURIComponent(query.trim())}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success && data.results && data.results.length > 0) {
+                            dropdown.innerHTML = '';
+                            data.results.forEach(item => {
+                                const div = document.createElement('div');
+                                div.className = 'search-result-item';
+                                div.innerHTML = `<strong>${item.name || item.village || 'Place'}</strong> <small style="color: #64748b;">${item.display_name}</small>`;
+                                div.onclick = function() {
+                                    selectSearchResult(item);
+                                };
+                                dropdown.appendChild(div);
+                            });
+                            dropdown.style.display = 'block';
+                        } else {
+                            dropdown.style.display = 'none';
+                        }
+                    })
+                    .catch(() => {
+                        dropdown.style.display = 'none';
+                    });
+            }, 350);
+        }
+
+        function selectSearchResult(item) {
+            document.getElementById('search-dropdown').style.display = 'none';
+            document.getElementById('map-search-input').value = item.display_name;
+
+            const lat = item.latitude;
+            const lon = item.longitude;
+
+            map.flyTo([lat, lon], 14);
+            marker.setLatLng([lat, lon]);
+            fetchReverseGeocode(lat, lon);
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.search-wrapper')) {
+                document.getElementById('search-dropdown').style.display = 'none';
+            }
+        });
+
+        function confirmPinnedLocation() {
+            const loc = window.pendingLocation;
+            if (!loc || !loc.lat) {
+                const pos = marker.getLatLng();
+                window.pendingLocation = { lat: pos.lat, lon: pos.lng };
+            }
+
+            const finalLoc = window.pendingLocation;
+            document.getElementById('input-latitude').value = finalLoc.lat.toFixed(6);
+            document.getElementById('input-longitude').value = finalLoc.lon.toFixed(6);
+            document.getElementById('display-lat').value = "Lat: " + finalLoc.lat.toFixed(6);
+            document.getElementById('display-lon').value = "Lon: " + finalLoc.lon.toFixed(6);
+
+            if (finalLoc.state) document.getElementById('field-state').value = finalLoc.state;
+            if (finalLoc.district) document.getElementById('field-district').value = finalLoc.district;
+            if (finalLoc.village) document.getElementById('field-village').value = finalLoc.village;
+            if (finalLoc.pincode) document.getElementById('field-pincode').value = finalLoc.pincode;
+            if (finalLoc.address && !document.getElementById('field-address').value) {
+                document.getElementById('field-address').value = finalLoc.address;
+            }
+
+            document.getElementById('confirm-preview-text').innerHTML = `
+                <span style="color: #16a34a; font-weight: 700;">✅ వ్యాపార లొకేషన్ ధృవీకరించబడింది (Location Confirmed)!</span><br>
+                ${finalLoc.village || ''}, ${finalLoc.district || ''}, ${finalLoc.state || ''} (${finalLoc.lat.toFixed(4)}, ${finalLoc.lon.toFixed(4)})
+            `;
+
+            alert("✅ లొకేషన్ వివరాలు ఫారమ్‌లో అప్‌డేట్ చేయబడ్డాయి. 'భద్రపరచండి' క్లిక్ చేయండి / Business location confirmed and updated into form. Click Save.");
+        }
+    </script>
+</body>
+</html>
