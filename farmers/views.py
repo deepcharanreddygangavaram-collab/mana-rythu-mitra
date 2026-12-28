@@ -2833,18 +2833,25 @@ def farmer_my_responses(request):
     })
 from django.db import connection
 from django.http import JsonResponse
-from django.conf import settings
+from django.views.decorators.http import require_GET
+from django.contrib.admin.views.decorators import staff_member_required
 
+
+@staff_member_required
+@require_GET
 def database_check(request):
-    token = request.GET.get("token")
+    try:
+        connection.ensure_connection()
 
-    if token != settings.SECRET_KEY:
-        return JsonResponse({"error": "Not authorized"}, status=403)
+        return JsonResponse({
+            "database": connection.vendor,
+            "connected": connection.is_usable()
+        })
 
-    return JsonResponse({
-        "database": connection.vendor,
-        "connected": connection.ensure_connection() is None
-    })
-
+    except Exception:
+        return JsonResponse({
+            "connected": False,
+            "message": "Database connection failed"
+        }, status=503)
 
 
