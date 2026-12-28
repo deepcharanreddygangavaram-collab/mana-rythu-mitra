@@ -245,6 +245,61 @@
             box-shadow: 0 6px 18px rgba(36, 115, 59, 0.3);
         }
 
+        .btn-analyze:disabled {
+            background: #6b9e7a;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .btn-analyze.loading .spinner {
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Processing Overlay Banner */
+        .loading-banner {
+            display: none;
+            background: #ecfdf5;
+            border: 1px solid #86efac;
+            color: #166534;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.86rem;
+            margin-top: 14px;
+            text-align: center;
+            line-height: 1.45;
+        }
+
+        .loading-banner.visible {
+            display: block;
+        }
+
+        /* Config Warning Banner */
+        .config-warning-banner {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            color: #92400e;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            margin-bottom: 16px;
+            line-height: 1.45;
+        }
+
         /* Integration Status Note */
         .provider-note {
             background: #f8fafc;
@@ -309,6 +364,13 @@
         <p class="page-subtitle">
             పంట ఆకు లేదా మొక్క ఫోటో తీసి వ్యాధి లక్షణాలను పరీక్షించండి
         </p>
+
+        <!-- Configuration Notice (when Gemini API key is missing) -->
+        {% if not is_gemini_configured %}
+            <div class="config-warning-banner">
+                ⚠️ <strong>Analysis Not Configured:</strong> AI crop analysis is currently unavailable because the Gemini API key is not configured. You can still upload your photo to save it safely.
+            </div>
+        {% endif %}
 
         <!-- Validation Error Message -->
         {% if error %}
@@ -383,19 +445,42 @@
                 {% endif %}
             </div>
 
+            <!-- Preferred Language Selector -->
+            <div class="form-group">
+                <label for="language">
+                    Preferred Language / భాషను ఎంచుకోండి
+                </label>
+                <select id="language" name="language">
+                    {% for lang in supported_languages %}
+                        <option value="{{ lang.name }}" {% if lang.name == active_language %}selected{% endif %}>
+                            {{ lang.native }} ({{ lang.name }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
             <!-- Submit Button: Analyze Crop -->
             <button type="submit" class="btn-analyze" id="btn-analyze-submit">
-                <span>🔬 Analyze Crop (పంటను విశ్లేషించండి)</span>
-                <span>&rarr;</span>
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="btn-analyze-label">🔬 Analyze Crop (పంటను విశ్లేషించండి) &rarr;</span>
             </button>
+
+            <div class="loading-banner" id="loading-banner" role="status" aria-live="polite">
+                ⏳ <strong>Analyzing your crop photo...</strong><br>
+                మీ పంట ఫోటోను విశ్లేషిస్తున్నాము. దయచేసి కొద్ది క్షణాలు వేచి ఉండండి.
+            </div>
         </form>
 
         <!-- Provider Note -->
         <div class="provider-note">
             <span>ℹ️</span>
             <div>
-                <strong>Intended Provider: Plantix API</strong><br>
-                Official integration structure is active. If credentials are not yet configured in the environment, your report is saved safely and shows unconfigured status with zero fabricated predictions.
+                <strong>Powered by Google Gemini AI</strong><br>
+                {% if is_gemini_configured %}
+                    Preliminary AI-assisted visual analysis in your preferred language. Results are advisory only and not a confirmed laboratory diagnosis.
+                {% else %}
+                    Gemini AI is not yet configured in this environment. Uploaded photos will be saved safely with Pending status and zero fabricated predictions.
+                {% endif %}
             </div>
         </div>
 
@@ -429,6 +514,13 @@
         const previewImg = document.getElementById('preview-img');
         const previewFilename = document.getElementById('preview-filename');
         const btnRemovePhoto = document.getElementById('btn-remove-photo');
+        const diseaseForm = document.getElementById('disease-form');
+        const btnAnalyzeSubmit = document.getElementById('btn-analyze-submit');
+        const btnAnalyzeLabel = document.getElementById('btn-analyze-label');
+        const loadingBanner = document.getElementById('loading-banner');
+
+        const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        const ALLOWED_EXTS = ['.jpg', '.jpeg', '.png', '.webp'];
 
         btnCamera.addEventListener('click', () => {
             cameraInput.click();
@@ -441,9 +533,21 @@
         function handleFileSelection(file, sourceBtn) {
             if (!file) return;
 
+            const lowerName = (file.name || '').toLowerCase();
+            const validExt = ALLOWED_EXTS.some(ext => lowerName.endsWith(ext));
+            const validType = !file.type || ALLOWED_TYPES.includes(file.type.toLowerCase());
+            if (!validExt || !validType) {
+                alert("దయచేసి సరైన ఫోటో ఫైల్ (JPG, JPEG, PNG, WEBP) మాత్రమే ఎంచుకోండి / Please select a JPG, JPEG, PNG, or WEBP image.");
+                cameraInput.value = '';
+                galleryInput.value = '';
+                return;
+            }
+
             // Simple client-side size check (5MB)
             if (file.size > 5 * 1024 * 1024) {
                 alert("ఫోటో సైజు 5MB కంటే తక్కువగా ఉండాలి / The file size exceeds 5MB.");
+                cameraInput.value = '';
+                galleryInput.value = '';
                 return;
             }
 
@@ -482,6 +586,26 @@
             previewBox.classList.remove('has-image');
             btnCamera.classList.remove('active');
             btnGallery.classList.remove('active');
+        });
+
+        diseaseForm.addEventListener('submit', function() {
+            const hasFile = (cameraInput.files && cameraInput.files.length > 0) ||
+                            (galleryInput.files && galleryInput.files.length > 0);
+            if (!hasFile) {
+                return; // Let server show friendly validation banner
+            }
+            btnAnalyzeSubmit.disabled = true;
+            btnAnalyzeSubmit.classList.add('loading');
+            btnAnalyzeLabel.textContent = 'Analyzing Crop... (విశ్లేషిస్తున్నాము...)';
+            loadingBanner.classList.add('visible');
+        });
+
+        // Reset button state if user navigates back using browser history
+        window.addEventListener('pageshow', function() {
+            btnAnalyzeSubmit.disabled = false;
+            btnAnalyzeSubmit.classList.remove('loading');
+            btnAnalyzeLabel.textContent = '🔬 Analyze Crop (పంటను విశ్లేషించండి) →';
+            loadingBanner.classList.remove('visible');
         });
     </script>
 </body>

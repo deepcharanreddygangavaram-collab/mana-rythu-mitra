@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {{ tr.role_title }}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 490px;
+            padding: 32px 26px;
+            box-shadow: 0 10px 30px rgba(36, 115, 59, 0.08);
+            border: 1px solid #ddecde;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .logo-icon {
+            font-size: 2.6rem;
+            display: inline-block;
+            margin-bottom: 6px;
+        }
+
+        h1.brand-title {
+            color: #24733b;
+            font-size: 1.65rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .brand-tagline {
+            color: #55755e;
+            font-size: 0.92rem;
+            margin-bottom: 12px;
+        }
+
+        .step-badge {
+            display: inline-block;
+            background: #eaf5eb;
+            color: #1e6332;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid #c9e4cd;
+            margin-bottom: 14px;
+        }
+
+        h2.page-title {
+            color: #1f2937;
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .page-subtitle {
+            color: #55755e;
+            font-size: 0.92rem;
+            line-height: 1.4;
+        }
+
+        .error-banner {
+            background: #fee2e2;
+            border: 1px solid #f87171;
+            color: #b91c1c;
+            padding: 10px 14px;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .roles-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .role-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            background: #fbfdfa;
+            border: 2px solid #d7e7d6;
+            border-radius: 14px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .role-card:hover {
+            border-color: #24733b;
+            background: #f4faf3;
+            transform: translateY(-1px);
+        }
+
+        .role-card.selected {
+            border-color: #24733b;
+            background: #eaf6ec;
+            box-shadow: 0 0 0 2px rgba(36, 115, 59, 0.2), 0 6px 16px rgba(36, 115, 59, 0.12);
+        }
+
+        .role-icon {
+            font-size: 2rem;
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            background: #eaf5eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .role-content {
+            flex: 1;
+        }
+
+        .role-title {
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: #1e6332;
+            margin-bottom: 4px;
+        }
+
+        .role-desc {
+            font-size: 0.88rem;
+            color: #4b5563;
+            line-height: 1.4;
+        }
+
+        .role-radio {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid #a8c8ad;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            display: grid;
+            place-content: center;
+            flex-shrink: 0;
+            margin-top: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .role-radio:checked {
+            background: #24733b;
+            border-color: #24733b;
+        }
+
+        .role-radio:checked::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ffffff;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            background: #24733b;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(36, 115, 59, 0.25);
+            transition: all 0.2s ease;
+        }
+
+        .btn-submit:hover {
+            background: #1b5e2f;
+            transform: translateY(-1px);
+        }
+
+        .footer-nav {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #edf5ed;
+            text-align: center;
+        }
+
+        .back-link {
+            color: #4b5563;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            color: #24733b;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header-section">
+            <span class="logo-icon">🌾</span>
+            <h1 class="brand-title">{{ tr.brand_title }}</h1>
+            <p class="brand-tagline">{{ tr.brand_tagline }}</p>
+            <div class="step-badge">{{ tr.role_step_badge }}</div>
+            <h2 class="page-title">{{ tr.role_title }}</h2>
+            <p class="page-subtitle">{{ tr.role_subtitle }}</p>
+        </div>
+
+        {% if error %}
+            <div class="error-banner">{{ error }}</div>
+        {% endif %}
+
+        <div class="error-banner" id="client-error" style="display: none;">{{ tr.error_select_role }}</div>
+
+        <form method="POST" id="role-form">
+            {% csrf_token %}
+
+            <div class="roles-list">
+                {% for role in roles %}
+                    <label class="role-card {% if role.key == selected_role %}selected{% endif %}" for="role_{{ role.key }}">
+                        <div class="role-icon">{{ role.icon }}</div>
+                        <div class="role-content">
+                            <div class="role-title">{{ role.title }}</div>
+                            <div class="role-desc">{{ role.desc }}</div>
+                        </div>
+                        <input
+                            type="radio"
+                            id="role_{{ role.key }}"
+                            name="role"
+                            value="{{ role.key }}"
+                            class="role-radio"
+                            {% if role.key == selected_role %}checked{% endif %}
+                        >
+                    </label>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn-submit">{{ tr.continue_btn }}</button>
+        </form>
+
+        <div class="footer-nav">
+            <a href="{% url 'select_language' %}?lang={{ active_language|urlencode }}" class="back-link">
+                {{ tr.role_back_to_lang }}
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const roleCards = document.querySelectorAll('.role-card');
+        const roleRadios = document.querySelectorAll('.role-radio');
+        const roleForm = document.getElementById('role-form');
+        const clientError = document.getElementById('client-error');
+
+        roleRadios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                clientError.style.display = 'none';
+                roleCards.forEach(card => {
+                    const input = card.querySelector('.role-radio');
+                    card.classList.toggle('selected', Boolean(input && input.checked));
+                });
+            });
+        });
+
+        roleForm.addEventListener('submit', (e) => {
+            if (!document.querySelector('.role-radio:checked')) {
+                e.preventDefault();
+                clientError.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

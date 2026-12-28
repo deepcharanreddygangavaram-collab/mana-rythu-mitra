@@ -7,6 +7,8 @@ class Farmer(models.Model):
     state = models.CharField(max_length=100)
     district = models.CharField(max_length=100)
     village = models.CharField(max_length=100)
+    town = models.CharField(max_length=100, blank=True, default="")
+    total_land_acres = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     languages = models.CharField(max_length=250, default="Telugu", blank=True)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
@@ -19,7 +21,7 @@ class Farmer(models.Model):
 
     @property
     def general_location(self):
-        parts = [p for p in [self.village, self.district, self.state] if p]
+        parts = [p for p in [self.village, self.town, self.district, self.state] if p]
         return ", ".join(parts) if parts else "Location not specified"
 
     @property

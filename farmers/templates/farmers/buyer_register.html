@@ -314,7 +314,19 @@
         .mobile-input-group {
             display: flex;
             gap: 8px;
-            align-items: center;
+            align-items: stretch;
+        }
+
+        @media (max-width: 520px) {
+            .mobile-input-group {
+                flex-direction: column;
+            }
+            .otp-input-row {
+                flex-direction: column;
+            }
+            #otp_code {
+                max-width: 100% !important;
+            }
         }
 
         .btn-otp-action {
@@ -323,7 +335,7 @@
             border: 1.5px solid #24733b;
             padding: 11px 14px;
             border-radius: 10px;
-            font-size: 0.85rem;
+            font-size: 0.86rem;
             font-weight: 700;
             cursor: pointer;
             white-space: nowrap;
@@ -336,11 +348,11 @@
         }
 
         .btn-otp-action:disabled {
-            opacity: 0.6;
+            opacity: 0.65;
             cursor: not-allowed;
             background: #f1f5f9;
             border-color: #cbd5e1;
-            color: #94a3b8;
+            color: #64748b;
         }
 
         .btn-verify {
@@ -352,15 +364,98 @@
             background: #1b5e2f;
         }
 
+        .otp-request-feedback {
+            display: none;
+            margin-top: 8px;
+            padding: 9px 12px;
+            border-radius: 9px;
+            font-size: 0.84rem;
+            line-height: 1.4;
+        }
+
+        .otp-request-feedback.success {
+            display: block;
+            background: #ecfdf5;
+            border: 1px solid #86efac;
+            color: #166534;
+        }
+
+        .otp-request-feedback.error {
+            display: block;
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+        }
+
+        .otp-request-feedback.info {
+            display: block;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+        }
+
         /* OTP Verification Box */
         .otp-verification-box {
             display: none;
             margin-top: 10px;
-            background: #f8faf8;
-            border: 1.5px solid #c9e4cd;
+            background: #f4faf4;
+            border: 1.5px solid #24733b;
             border-radius: 12px;
             padding: 14px;
-            animation: fadeIn 0.3s ease;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .otp-verification-box.visible {
+            display: block;
+        }
+
+        .otp-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+            font-size: 0.84rem;
+            color: #1e6332;
+            font-weight: 700;
+        }
+
+        .otp-resend-row {
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn-resend-otp {
+            background: transparent;
+            border: 1px solid #24733b;
+            color: #1e6332;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-resend-otp:disabled {
+            border-color: #cbd5e1;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        .btn-change-mobile {
+            background: transparent;
+            border: none;
+            color: #475569;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-left: 6px;
         }
 
         @keyframes fadeIn {
@@ -564,47 +659,71 @@
                     Mobile Number (మొబైల్ నంబర్ - OTP ధృవీకరణ అవసరం) *
                 </label>
                 <div class="mobile-input-group">
-                    <input type="tel" id="mobile" name="mobile" maxlength="10" 
-                           value="{{ form_data.mobile|default:'' }}" 
-                           placeholder="10-digit mobile number" required 
+                    <input type="tel" id="mobile" name="mobile" maxlength="10"
+                           inputmode="numeric" pattern="[0-9]{10}"
+                           value="{{ form_data.mobile|default:'' }}"
+                           placeholder="10-digit mobile number" required
                            oninput="onMobileNumberInput(this.value)">
                     <button type="button" id="btn-request-otp" class="btn-otp-action" onclick="requestBuyerOtp()">
                         Request OTP (OTP పొందండి)
                     </button>
                 </div>
 
+                <!-- Always-visible Request OTP feedback banner -->
+                <div id="otp-request-feedback" class="otp-request-feedback" role="status" aria-live="polite"></div>
+
                 <!-- Verification Status Badge -->
-                <div id="mobile-verify-badge-container">
+                <div id="mobile-verify-badge-container" style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
                     <span id="mobile-verify-badge" class="verify-badge status-unverified">
                         ⚠️ మొబైల్ నంబర్ ధృవీకరణ అవసరం (OTP Verification Required)
                     </span>
+                    <button type="button" id="btn-change-mobile" class="btn-change-mobile" style="display: none;" onclick="resetMobileVerification()">
+                        Change Number
+                    </button>
                 </div>
 
-                <!-- Expandable OTP Verification Box -->
+                <!-- OTP Verification Box (shown immediately after OTP is sent) -->
                 <div class="otp-verification-box" id="otp-verification-box">
-                    <!-- Development Mode Indicator Banner -->
+                    <div class="otp-box-header">
+                        <span>🔐 OTP Verification</span>
+                        <span id="otp-sent-to-label" style="font-weight: 500; color: #475569;"></span>
+                    </div>
+
+                    <!-- Development Mode Indicator Banner (only when SMS gateway is unconfigured) -->
                     <div class="dev-mode-badge" id="dev-mode-badge">
                         🛠️ <strong>డెవలప్‌మెంట్ మోడ్ (Development Mode):</strong><br>
-                        SMS ప్రొవైడర్ కాన్ఫిగర్ చేయబడలేదు. టెస్ట్ OTP: 
+                        SMS ప్రొవైడర్ కాన్ఫిగర్ చేయబడలేదు. టెస్ట్ OTP:
                         <strong id="dev-otp-code" style="font-size: 1.15rem; color: #0369a1; letter-spacing: 2px;"></strong>
                         <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">(ప్రొడక్షన్‌లో అధికారిక SMS గేట్‌వే ద్వారా మాత్రమే పంపబడుతుంది)</div>
                     </div>
 
-                    <label for="otp_code" style="font-size: 0.8rem; margin-bottom: 4px;">
+                    <label for="otp_code" style="font-size: 0.82rem; margin-bottom: 4px;">
                         Enter 6-digit OTP (మీ మొబైల్‌కు వచ్చిన 6 అంకెల OTP నమోదు చేయండి):
                     </label>
 
                     <div class="otp-input-row">
-                        <input type="text" id="otp_code" maxlength="6" 
-                               placeholder="e.g., 123456" 
-                               style="letter-spacing: 4px; font-weight: 700; text-align: center; max-width: 180px;">
+                        <input type="text" id="otp_code" maxlength="6"
+                               inputmode="numeric" autocomplete="one-time-code"
+                               placeholder="••••••"
+                               style="letter-spacing: 6px; font-weight: 700; text-align: center; max-width: 190px;"
+                               oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)">
                         <button type="button" id="btn-verify-otp" class="btn-otp-action btn-verify" onclick="verifyBuyerOtp()">
                             Verify OTP (ధృవీకరించండి)
                         </button>
                     </div>
 
-                    <!-- OTP Status / Feedback Message -->
-                    <div id="otp-feedback-msg" class="otp-status-message"></div>
+                    <!-- OTP Status / Error Feedback Message -->
+                    <div id="otp-feedback-msg" class="otp-status-message" role="status" aria-live="polite"></div>
+
+                    <!-- Resend OTP Section -->
+                    <div class="otp-resend-row">
+                        <button type="button" id="btn-resend-otp" class="btn-resend-otp" onclick="requestBuyerOtp(true)" disabled>
+                            Resend OTP (60s)
+                        </button>
+                        <button type="button" class="btn-change-mobile" onclick="resetMobileVerification()">
+                            Edit Mobile Number
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -754,8 +873,8 @@
                           placeholder="Shop / Yard number, street, landmark...">{{ form_data.business_address|default:'' }}</textarea>
             </div>
 
-            <!-- Submit Button (Requires verified mobile) -->
-            <button type="submit" class="btn-submit" id="btn-submit-register">
+            <!-- Submit Button (Disabled until mobile number is verified via OTP) -->
+            <button type="submit" class="btn-submit" id="btn-submit-register" disabled>
                 నమోదు పూర్తి చేయండి (Register as Buyer) &rarr;
             </button>
         </form>
@@ -778,8 +897,10 @@
     <!-- CSRF Token for Fetch AJAX -->
     <script>
         const CSRF_TOKEN = "{{ csrf_token }}";
+        const SERVER_VERIFIED_MOBILE = "{{ verified_mobile|default:''|escapejs }}";
 
         let verifiedMobileNumber = null;
+        let activeOtpMobile = null;
         let cooldownInterval = null;
 
         // ---------------------------------------------------------------------
@@ -833,43 +954,130 @@
         }
 
         // ---------------------------------------------------------------------
-        // 2. Mobile Number Change & Invalidation Handler
+        // 2. Mobile Number Change & Verification State Helpers
         // ---------------------------------------------------------------------
-        function onMobileNumberInput(currentVal) {
+        function setRequestFeedback(type, message) {
+            const box = document.getElementById('otp-request-feedback');
+            if (!message) {
+                box.className = 'otp-request-feedback';
+                box.textContent = '';
+                return;
+            }
+            box.className = 'otp-request-feedback ' + type;
+            box.textContent = message;
+        }
+
+        function setVerifiedUI(mobile) {
+            verifiedMobileNumber = mobile;
+            const mobileInput = document.getElementById('mobile');
+            const btnRequest = document.getElementById('btn-request-otp');
+            const btnChange = document.getElementById('btn-change-mobile');
             const badge = document.getElementById('mobile-verify-badge');
-            const cleanVal = currentVal.trim();
+            const otpBox = document.getElementById('otp-verification-box');
+            const btnSubmit = document.getElementById('btn-submit-register');
+
+            clearInterval(cooldownInterval);
+            mobileInput.readOnly = true;
+            btnRequest.style.display = 'none';
+            btnChange.style.display = 'inline-block';
+            otpBox.classList.remove('visible');
+            document.getElementById('dev-mode-badge').style.display = 'none';
+            document.getElementById('otp_code').value = '';
+
+            badge.className = 'verify-badge status-verified';
+            badge.textContent = `✅ మొబైల్ నంబర్ (+91 ${mobile}) ధృవీకరించబడింది (Verified)`;
+            btnSubmit.disabled = false;
+        }
+
+        function resetMobileVerification() {
+            clearInterval(cooldownInterval);
+            verifiedMobileNumber = null;
+            activeOtpMobile = null;
+
+            const mobileInput = document.getElementById('mobile');
+            const btnRequest = document.getElementById('btn-request-otp');
+            const btnChange = document.getElementById('btn-change-mobile');
+            const btnVerify = document.getElementById('btn-verify-otp');
+            const btnResend = document.getElementById('btn-resend-otp');
+            const badge = document.getElementById('mobile-verify-badge');
+            const otpBox = document.getElementById('otp-verification-box');
+            const btnSubmit = document.getElementById('btn-submit-register');
+
+            mobileInput.readOnly = false;
+            btnRequest.style.display = '';
+            btnRequest.disabled = false;
+            btnRequest.textContent = 'Request OTP (OTP పొందండి)';
+            btnChange.style.display = 'none';
+            otpBox.classList.remove('visible');
+            document.getElementById('dev-mode-badge').style.display = 'none';
+            document.getElementById('otp_code').value = '';
+            document.getElementById('otp-feedback-msg').textContent = '';
+            btnVerify.disabled = false;
+            btnVerify.textContent = 'Verify OTP (ధృవీకరించండి)';
+            btnResend.disabled = false;
+            btnResend.textContent = 'Resend OTP (మళ్లీ పంపండి)';
+            setRequestFeedback('', '');
+
+            badge.className = 'verify-badge status-unverified';
+            badge.textContent = '⚠️ మొబైల్ నంబర్ ధృవీకరణ అవసరం (OTP Verification Required)';
+            btnSubmit.disabled = true;
+            mobileInput.focus();
+        }
+
+        function onMobileNumberInput(currentVal) {
+            const mobileInput = document.getElementById('mobile');
+            const cleanVal = currentVal.replace(/\D/g, '').slice(0, 10);
+            if (mobileInput.value !== cleanVal) {
+                mobileInput.value = cleanVal;
+            }
 
             if (verifiedMobileNumber && cleanVal !== verifiedMobileNumber) {
-                // Verified number changed - invalidate
-                verifiedMobileNumber = null;
-                badge.className = 'verify-badge status-unverified';
-                badge.textContent = '⚠️ మొబైల్ నంబర్ మార్చబడింది. దయచేసి మళ్లీ ధృవీకరించండి (Number changed. Re-verification required)';
-                document.getElementById('otp-verification-box').style.display = 'none';
+                resetMobileVerification();
+                return;
+            }
+
+            if (activeOtpMobile && cleanVal !== activeOtpMobile) {
+                // User changed number before verifying previous OTP
+                clearInterval(cooldownInterval);
+                activeOtpMobile = null;
+                document.getElementById('otp-verification-box').classList.remove('visible');
+                document.getElementById('otp_code').value = '';
+                const btnRequest = document.getElementById('btn-request-otp');
+                btnRequest.style.display = '';
+                btnRequest.disabled = false;
+                btnRequest.textContent = 'Request OTP (OTP పొందండి)';
+                setRequestFeedback('info', 'మొబైల్ నంబర్ మార్చబడింది. కొత్త OTP కోరండి / Number changed. Please request a new OTP.');
             }
         }
 
         // ---------------------------------------------------------------------
-        // 3. Request OTP Handler
+        // 3. Request / Resend OTP Handler
         // ---------------------------------------------------------------------
-        async function requestBuyerOtp() {
+        async function requestBuyerOtp(isResend = false) {
             const mobileInput = document.getElementById('mobile');
             const mobile = mobileInput.value.trim();
             const btnRequest = document.getElementById('btn-request-otp');
+            const btnResend = document.getElementById('btn-resend-otp');
+            const btnVerify = document.getElementById('btn-verify-otp');
+            const otpBox = document.getElementById('otp-verification-box');
             const feedback = document.getElementById('otp-feedback-msg');
             const devBadge = document.getElementById('dev-mode-badge');
             const devCode = document.getElementById('dev-otp-code');
-            const otpBox = document.getElementById('otp-verification-box');
+            const otpInput = document.getElementById('otp_code');
 
             if (!/^\d{10}$/.test(mobile)) {
-                alert('దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి / Please enter a valid 10-digit mobile number.');
+                setRequestFeedback('error', '⚠️ దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి / Please enter a valid 10-digit mobile number.');
                 mobileInput.focus();
                 return;
             }
 
             btnRequest.disabled = true;
             btnRequest.textContent = 'పంపుతోంది... (Sending...)';
-            feedback.style.color = '#64748b';
-            feedback.textContent = 'OTP రూపొందించబడుతోంది...';
+            btnResend.disabled = true;
+            if (isResend) {
+                btnResend.textContent = 'Sending...';
+            }
+            setRequestFeedback('info', 'OTP పంపుతోంది... / Sending OTP...');
 
             try {
                 const formData = new FormData();
@@ -884,47 +1092,83 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    otpBox.style.display = 'block';
+                    activeOtpMobile = mobile;
+                    verifiedMobileNumber = null;
+                    document.getElementById('btn-submit-register').disabled = true;
+
+                    // Hide Request OTP button during verification; Resend lives inside the box
+                    btnRequest.style.display = 'none';
+                    otpBox.classList.add('visible');
+                    document.getElementById('otp-sent-to-label').textContent = `Sent to +91 ${mobile}`;
+
+                    // Clear any previous OTP input and re-enable Verify button
+                    otpInput.value = '';
+                    btnVerify.disabled = false;
+                    btnVerify.textContent = 'Verify OTP (ధృవీకరించండి)';
+
+                    setRequestFeedback('success', `✓ ${data.message}`);
                     feedback.style.color = '#15803d';
-                    feedback.textContent = `✓ ${data.message}`;
+                    feedback.textContent = isResend
+                        ? '✓ కొత్త OTP పంపబడింది. పాత OTP ఇక పనిచేయదు / New OTP sent. Previous OTP is invalidated.'
+                        : '✓ 6 అంకెల OTP నమోదు చేసి Verify OTP క్లిక్ చేయండి / Enter the 6-digit OTP and click Verify OTP.';
 
                     if (data.is_development_mode && data.dev_otp) {
                         devBadge.style.display = 'block';
                         devCode.textContent = data.dev_otp;
                     } else {
                         devBadge.style.display = 'none';
+                        devCode.textContent = '';
                     }
 
                     startOtpCooldown(data.cooldown || 60);
-                    document.getElementById('otp_code').focus();
+                    otpInput.focus();
                 } else {
+                    setRequestFeedback('error', `⚠️ ${data.message}`);
+                    if (otpBox.classList.contains('visible')) {
+                        feedback.style.color = '#b91c1c';
+                        feedback.textContent = `⚠️ ${data.message}`;
+                    }
+                    if (data.cooldown_active && data.cooldown_remaining) {
+                        startOtpCooldown(data.cooldown_remaining);
+                    } else {
+                        btnRequest.style.display = '';
+                        btnRequest.disabled = false;
+                        btnRequest.textContent = 'Request OTP (OTP పొందండి)';
+                        btnResend.disabled = false;
+                        btnResend.textContent = 'Resend OTP (మళ్లీ పంపండి)';
+                    }
+                }
+            } catch (err) {
+                const msg = 'సర్వర్ కమ్యూనికేషన్ లోపం. దయచేసి మళ్ళీ ప్రయత్నించండి / Connection error. Please try again.';
+                setRequestFeedback('error', `⚠️ ${msg}`);
+                if (otpBox.classList.contains('visible')) {
                     feedback.style.color = '#b91c1c';
-                    feedback.textContent = `⚠️ ${data.message}`;
+                    feedback.textContent = `⚠️ ${msg}`;
+                    btnResend.disabled = false;
+                    btnResend.textContent = 'Resend OTP (మళ్లీ పంపండి)';
+                } else {
+                    btnRequest.style.display = '';
                     btnRequest.disabled = false;
                     btnRequest.textContent = 'Request OTP (OTP పొందండి)';
                 }
-            } catch (err) {
-                feedback.style.color = '#b91c1c';
-                feedback.textContent = 'సర్వర్ కమ్యూనికేషన్ లోపం. దయచేసి మళ్ళీ ప్రయత్నించండి / Connection error. Please try again.';
-                btnRequest.disabled = false;
-                btnRequest.textContent = 'Request OTP (OTP పొందండి)';
             }
         }
 
         function startOtpCooldown(seconds) {
-            const btnRequest = document.getElementById('btn-request-otp');
+            const btnResend = document.getElementById('btn-resend-otp');
             let remaining = seconds;
-            btnRequest.disabled = true;
+            btnResend.disabled = true;
+            btnResend.textContent = `Resend OTP (${remaining}s)`;
 
             clearInterval(cooldownInterval);
             cooldownInterval = setInterval(() => {
                 remaining--;
                 if (remaining > 0) {
-                    btnRequest.textContent = `మరల పంపండి (${remaining}s)`;
+                    btnResend.textContent = `Resend OTP (${remaining}s)`;
                 } else {
                     clearInterval(cooldownInterval);
-                    btnRequest.disabled = false;
-                    btnRequest.textContent = 'మరల OTP కోరండి (Resend OTP)';
+                    btnResend.disabled = false;
+                    btnResend.textContent = 'Resend OTP (మళ్లీ పంపండి)';
                 }
             }, 1000);
         }
@@ -934,14 +1178,16 @@
         // ---------------------------------------------------------------------
         async function verifyBuyerOtp() {
             const mobile = document.getElementById('mobile').value.trim();
-            const otpCode = document.getElementById('otp_code').value.trim();
+            const otpInput = document.getElementById('otp_code');
+            const otpCode = otpInput.value.trim();
             const feedback = document.getElementById('otp-feedback-msg');
             const btnVerify = document.getElementById('btn-verify-otp');
-            const badge = document.getElementById('mobile-verify-badge');
+            const btnResend = document.getElementById('btn-resend-otp');
 
             if (!/^\d{6}$/.test(otpCode)) {
                 feedback.style.color = '#b91c1c';
-                feedback.textContent = 'దయచేసి 6 అంకెల సరైన OTP నమోదు చేయండి / Please enter a valid 6-digit OTP.';
+                feedback.textContent = '⚠️ దయచేసి 6 అంకెల సరైన OTP నమోదు చేయండి / Please enter a valid 6-digit OTP.';
+                otpInput.focus();
                 return;
             }
 
@@ -962,29 +1208,49 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    verifiedMobileNumber = mobile;
-                    feedback.style.color = '#15803d';
-                    feedback.textContent = `✓ ${data.message}`;
-
-                    badge.className = 'verify-badge status-verified';
-                    badge.textContent = `✅ మొబైల్ నంబర్ (+91 ${mobile}) ధృవీకరించబడింది (Verified)`;
-
-                    // Hide test OTP badge and disable further edits to verified mobile unless intentionally changed
-                    document.getElementById('dev-mode-badge').style.display = 'none';
-                    btnVerify.textContent = 'ధృవీకరించబడింది ✓';
+                    setRequestFeedback('success', `✅ ${data.message}`);
+                    setVerifiedUI(data.verified_mobile || mobile);
                 } else {
                     feedback.style.color = '#b91c1c';
                     feedback.textContent = `⚠️ ${data.message}`;
-                    btnVerify.disabled = false;
-                    btnVerify.textContent = 'Verify OTP (ధృవీకరించండి)';
+                    if (data.expired || data.max_attempts) {
+                        otpInput.value = '';
+                        btnVerify.disabled = true;
+                        btnVerify.textContent = 'Verify OTP (ధృవీకరించండి)';
+                        // Let the user immediately request a fresh OTP
+                        clearInterval(cooldownInterval);
+                        btnResend.disabled = false;
+                        btnResend.textContent = 'Resend OTP (మళ్లీ పంపండి)';
+                        document.getElementById('dev-mode-badge').style.display = 'none';
+                    } else {
+                        btnVerify.disabled = false;
+                        btnVerify.textContent = 'Verify OTP (ధృవీకరించండి)';
+                        otpInput.select();
+                    }
                 }
             } catch (err) {
                 feedback.style.color = '#b91c1c';
-                feedback.textContent = 'ధృవీకరణ లోపం. దయచేసి మళ్ళీ ప్రయత్నించండి / Verification failed. Please try again.';
+                feedback.textContent = '⚠️ ధృవీకరణ లోపం. దయచేసి మళ్ళీ ప్రయత్నించండి / Verification failed. Please try again.';
                 btnVerify.disabled = false;
                 btnVerify.textContent = 'Verify OTP (ధృవీకరించండి)';
             }
         }
+
+        // Pressing Enter inside OTP field verifies OTP instead of submitting form
+        document.getElementById('otp_code').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                verifyBuyerOtp();
+            }
+        });
+
+        // Restore verified state on reload (e.g. if password validation failed)
+        window.addEventListener('DOMContentLoaded', function() {
+            const currentMobile = document.getElementById('mobile').value.trim();
+            if (SERVER_VERIFIED_MOBILE && currentMobile === SERVER_VERIFIED_MOBILE) {
+                setVerifiedUI(SERVER_VERIFIED_MOBILE);
+            }
+        });
 
         // ---------------------------------------------------------------------
         // 5. Form Submit Validation

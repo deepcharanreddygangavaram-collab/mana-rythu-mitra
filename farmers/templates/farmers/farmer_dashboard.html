@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {{ tr.dash_badge }}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 520px;
+        }
+
+        .top-bar {
+            background: #ffffff;
+            border: 1px solid #ddecde;
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        }
+
+        .top-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #24733b;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.84rem;
+        }
+
+        .top-actions a {
+            color: #24733b;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .top-actions a:hover {
+            text-decoration: underline;
+        }
+
+        .btn-logout {
+            background: #fee2e2;
+            color: #b91c1c !important;
+            border: 1px solid #fca5a5;
+            padding: 4px 10px;
+            border-radius: 7px;
+            font-weight: 700 !important;
+            text-decoration: none !important;
+        }
+
+        .dashboard-card {
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 28px 22px;
+            box-shadow: 0 10px 30px rgba(36, 115, 59, 0.08);
+            border: 1px solid #ddecde;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .role-badge {
+            display: inline-block;
+            background: #eaf5eb;
+            color: #1e6332;
+            border: 1px solid #c9e4cd;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        h1.welcome-title {
+            color: #1e6332;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .location-line {
+            color: #64748b;
+            font-size: 0.86rem;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #4b5563;
+            font-size: 0.94rem;
+        }
+
+        /* Five vertical action buttons */
+        .services-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .service-btn {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            text-decoration: none;
+            background: #f8fcf8;
+            border: 2px solid #cbe4cf;
+            border-radius: 16px;
+            padding: 16px 18px;
+            color: #1e293b;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(36, 115, 59, 0.05);
+            min-height: 76px;
+        }
+
+        .service-btn:hover {
+            background: #eaf6ec;
+            border-color: #24733b;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(36, 115, 59, 0.14);
+        }
+
+        .service-btn.primary {
+            background: #24733b;
+            border-color: #24733b;
+            color: #ffffff;
+        }
+
+        .service-btn.primary:hover {
+            background: #1b5e2f;
+        }
+
+        .service-icon {
+            font-size: 1.9rem;
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: #eaf5eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .service-btn.primary .service-icon {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .service-body {
+            flex: 1;
+        }
+
+        .service-title {
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: #1e6332;
+            margin-bottom: 2px;
+        }
+
+        .service-btn.primary .service-title {
+            color: #ffffff;
+        }
+
+        .service-desc {
+            font-size: 0.84rem;
+            color: #4b5563;
+            line-height: 1.35;
+        }
+
+        .service-btn.primary .service-desc {
+            color: #e6f4ea;
+        }
+
+        .soon-pill {
+            display: inline-block;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
+        .service-arrow {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #24733b;
+            flex-shrink: 0;
+        }
+
+        .service-btn.primary .service-arrow {
+            color: #ffffff;
+        }
+
+        .quick-links {
+            border-top: 1px solid #edf5ed;
+            padding-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .quick-link {
+            background: #f4faf4;
+            border: 1px solid #c9e4cd;
+            color: #1e6332;
+            text-decoration: none;
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .quick-link:hover {
+            background: #e5f3e7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <div class="top-brand">
+                <span>🌾</span>
+                <span>{{ tr.brand_title }}</span>
+            </div>
+            <div class="top-actions">
+                <a href="{% url 'select_language' %}?lang={{ active_language|urlencode }}">{{ tr.change_language }}</a>
+                <a href="{% url 'logout_farmer' %}" class="btn-logout">{{ tr.logout_btn }}</a>
+            </div>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="header-section">
+                <span class="role-badge">👨‍🌾 {{ tr.dash_badge }}</span>
+                <h1 class="welcome-title">{{ tr.dash_welcome }}, {{ farmer.name }}!</h1>
+                <p class="location-line">📍 {{ farmer.general_location }}{% if farmer.total_land_acres %} • {{ farmer.total_land_acres }} acres{% endif %}</p>
+                <p class="subtitle">{{ tr.dash_subtitle }}</p>
+            </div>
+
+            <!-- Exactly 5 vertical buttons in required order -->
+            <div class="services-stack">
+                <!-- 1. Register Crop Details -->
+                <a href="{% url 'add_farmer_crop' %}" class="service-btn primary" id="dash-btn-crop">
+                    <span class="service-icon">🌱</span>
+                    <div class="service-body">
+                        <div class="service-title">{{ tr.dash_btn_crop }}</div>
+                        <div class="service-desc">{{ tr.dash_desc_crop }}</div>
+                    </div>
+                    <span class="service-arrow">&rarr;</span>
+                </a>
+
+                <!-- 2. Check Crop Health (Gemini AI Disease Detection) -->
+                <a href="{% url 'crop_disease_detection' %}" class="service-btn" id="dash-btn-health">
+                    <span class="service-icon">🔬</span>
+                    <div class="service-body">
+                        <div class="service-title">{{ tr.dash_btn_health }}</div>
+                        <div class="service-desc">{{ tr.dash_desc_health }}</div>
+                    </div>
+                    <span class="service-arrow">&rarr;</span>
+                </a>
+
+                <!-- 3. Check Weather Alerts -->
+                <a href="{% url 'farmer_weather_alerts' %}" class="service-btn" id="dash-btn-weather">
+                    <span class="service-icon">🌦️</span>
+                    <div class="service-body">
+                        <div class="service-title">
+                            {{ tr.dash_btn_weather }}
+                            <span class="soon-pill">{{ tr.coming_soon_badge }}</span>
+                        </div>
+                        <div class="service-desc">{{ tr.dash_desc_weather }}</div>
+                    </div>
+                    <span class="service-arrow">&rarr;</span>
+                </a>
+
+                <!-- 4. Sell Your Crops (Marketplace) -->
+                <a href="{% url 'sell_crop' %}" class="service-btn" id="dash-btn-sell">
+                    <span class="service-icon">🛒</span>
+                    <div class="service-body">
+                        <div class="service-title">{{ tr.dash_btn_sell }}</div>
+                        <div class="service-desc">{{ tr.dash_desc_sell }}</div>
+                    </div>
+                    <span class="service-arrow">&rarr;</span>
+                </a>
+
+                <!-- 5. Rental Service (Placeholder for future development) -->
+                <a href="{% url 'farmer_rental_service' %}" class="service-btn" id="dash-btn-rental">
+                    <span class="service-icon">🚜</span>
+                    <div class="service-body">
+                        <div class="service-title">
+                            {{ tr.dash_btn_rental }}
+                            <span class="soon-pill">{{ tr.coming_soon_badge }}</span>
+                        </div>
+                        <div class="service-desc">{{ tr.dash_desc_rental }}</div>
+                    </div>
+                    <span class="service-arrow">&rarr;</span>
+                </a>
+            </div>
+
+            <!-- Secondary shortcuts to preserve full access to existing features -->
+            <div class="quick-links">
+                <a href="{% url 'farmer_crops_list' %}" class="quick-link">🌿 {{ tr.dash_quick_my_crops }}</a>
+                <a href="{% url 'crop_disease_reports_history' %}" class="quick-link">📋 {{ tr.dash_quick_reports }}</a>
+                <a href="{% url 'farmer_my_listings' %}" class="quick-link">📦 {{ tr.dash_quick_listings }}</a>
+                <a href="{% url 'farmer_best_offers_dashboard' %}" class="quick-link">💰 {{ tr.dash_quick_offers }}</a>
+                <a href="{% url 'schemes_list' %}" class="quick-link">🏛️ {{ tr.dash_quick_schemes }}</a>
+                <a href="{% url 'farmer_profile' %}" class="quick-link">👤 {{ tr.dash_quick_profile }}</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

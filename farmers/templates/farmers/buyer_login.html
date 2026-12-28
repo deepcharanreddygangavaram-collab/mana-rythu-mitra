@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rythu Mitra - Buyer Login (కొనుగోలుదారు లాగిన్)</title>
+    <title>{{ tr.brand_title }} - {{ tr.trader_login_title }}</title>
     <style>
         * {
             box-sizing: border-box;
@@ -155,9 +155,9 @@
     <div class="auth-card">
         <div class="brand-header">
             <span class="brand-icon">🏢</span>
-            <h1 class="title">Buyer Login</h1>
-            <p class="subtitle">కొనుగోలుదారు / వ్యాపారి లాగిన్</p>
-            <span class="role-badge">Secure Trader Authentication</span>
+            <h1 class="title">{{ tr.trader_login_title }}</h1>
+            <p class="subtitle">{{ tr.trader_login_subtitle }}</p>
+            <span class="role-badge">{{ tr.trader_role_badge }}</span>
         </div>
 
         {% if error %}
@@ -172,37 +172,36 @@
 
             <div class="form-group">
                 <label for="mobile">
-                    Registered Mobile Number (నమోదైన మొబైల్ నంబర్)
+                    {{ tr.trader_lbl_mobile }}
                 </label>
-                <input type="tel" id="mobile" name="mobile" maxlength="10" 
-                       value="{{ mobile|default:'' }}" 
-                       placeholder="10-digit mobile number" required autofocus>
+                <input type="tel" id="mobile" name="mobile" maxlength="10"
+                       value="{{ mobile|default:'' }}"
+                       placeholder="{{ tr.trader_ph_mobile }}" required autofocus>
             </div>
 
             <div class="form-group">
                 <label for="password">
-                    Password (పాస్‌వర్డ్)
+                    {{ tr.trader_lbl_password }}
                 </label>
-                <input type="password" id="password" name="password" 
-                       placeholder="Enter your password" required>
+                <input type="password" id="password" name="password"
+                       placeholder="{{ tr.trader_ph_password }}" required>
             </div>
 
             <button type="submit" class="btn-submit">
-                లాగిన్ అవ్వండి (Login to Marketplace) &rarr;
+                {{ tr.trader_btn_login }}
             </button>
         </form>
 
         <div class="footer-links">
             <div>
-                కొత్త వ్యాపారా? 
-                <a href="{% url 'buyer_register' %}">ఇప్పుడే నమోదు చేసుకోండి (Register as Buyer)</a>
+                {{ tr.trader_new_prompt }}
+                <a href="{% url 'buyer_register' %}">{{ tr.trader_reg_link }}</a>
             </div>
             <div>
-                మీరు రైతా? 
-                <a href="{% url 'login_farmer' %}">రైతు లాగిన్‌కు వెళ్ళండి (Farmer Login)</a>
+                <a href="{% url 'marketplace_browse' %}">{{ tr.trader_browse_link }}</a>
             </div>
             <div>
-                <a href="{% url 'marketplace_browse' %}">మార్కెట్‌ప్లేస్‌ను బ్రౌజ్ చేయండి (Browse Marketplace)</a>
+                <a href="{% url 'auth_options' %}">{{ tr.trader_back_link }}</a>
             </div>
         </div>
     </div>

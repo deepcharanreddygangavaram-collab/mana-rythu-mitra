@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {{ page_title }}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px 16px;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #ddecde;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 460px;
+            padding: 34px 26px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(36, 115, 59, 0.08);
+        }
+
+        .brand {
+            color: #24733b;
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 18px;
+        }
+
+        .icon {
+            font-size: 3rem;
+            display: inline-block;
+            margin-bottom: 12px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            color: #1e6332;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        p.desc {
+            color: #4b5563;
+            font-size: 0.94rem;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+
+        .info-box {
+            background: #f4faf4;
+            border: 1px solid #c9e4cd;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.88rem;
+            color: #1e6332;
+            margin-bottom: 22px;
+        }
+
+        .btn-back {
+            display: block;
+            width: 100%;
+            background: #24733b;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 13px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.98rem;
+        }
+
+        .btn-back:hover {
+            background: #1b5e2f;
+        }
+
+        .secondary-link {
+            display: inline-block;
+            margin-top: 14px;
+            color: #4b5563;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .secondary-link:hover {
+            color: #24733b;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="brand">🌾 {{ tr.brand_title }}</div>
+        <div class="icon">{{ icon }}</div>
+        <div><span class="badge">{{ tr.coming_soon_badge }}</span></div>
+        <h1>{{ heading }}</h1>
+        <p class="desc">{{ description }}</p>
+
+        {% if location_value %}
+            <div class="info-box">
+                <strong>{{ location_label }}:</strong><br>
+                📍 {{ location_value }}
+            </div>
+        {% endif %}
+
+        <a href="{% url back_url_name %}" class="btn-back">{{ back_label }}</a>
+
+        {% if secondary_url_name %}
+            <a href="{% url secondary_url_name %}" class="secondary-link">{{ secondary_label }}</a>
+        {% endif %}
+    </div>
+</body>
+</html>

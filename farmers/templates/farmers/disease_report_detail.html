@@ -202,37 +202,130 @@
             border-radius: 8px;
         }
 
+        /* Failed Notice */
+        .failed-notice {
+            background: #fef2f2;
+            border: 1.5px solid #fca5a5;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 20px;
+            color: #991b1b;
+            line-height: 1.55;
+        }
+
+        .failed-notice h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .failed-notice p {
+            font-size: 0.9rem;
+            color: #7f1d1d;
+        }
+
         /* Prediction Card (when real prediction is available) */
         .prediction-card {
             background: #f0fdf4;
             border: 1.5px solid #bbf7d0;
             border-radius: 14px;
-            padding: 16px;
+            padding: 18px 16px;
             margin-bottom: 20px;
+        }
+
+        .prediction-label {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #166534;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 4px;
         }
 
         .prediction-title {
             color: #15803d;
             font-size: 1.15rem;
             font-weight: 700;
-            margin-bottom: 6px;
+            margin-bottom: 12px;
+            line-height: 1.35;
         }
 
-        .confidence-pill {
-            display: inline-block;
-            background: #22c55e;
-            color: #ffffff;
-            font-size: 0.82rem;
+        .analysis-section {
+            background: #ffffff;
+            border: 1px solid #dcfce7;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-top: 10px;
+        }
+
+        .analysis-section-title {
+            font-size: 0.86rem;
             font-weight: 700;
-            padding: 3px 10px;
-            border-radius: 12px;
+            color: #166534;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .analysis-section p,
+        .analysis-section li {
+            color: #374151;
+            font-size: 0.9rem;
+            line-height: 1.55;
+        }
+
+        .analysis-list {
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .clarity-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.86rem;
+            color: #334155;
+            line-height: 1.45;
             margin-bottom: 10px;
+        }
+
+        .clarity-box.clarity-unclear {
+            background: #fff7ed;
+            border-color: #fdba74;
+            color: #9a3412;
+        }
+
+        .uncertainty-box {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.84rem;
+            color: #92400e;
+            line-height: 1.5;
+            margin-top: 10px;
         }
 
         .explanation-text {
             color: #374151;
             font-size: 0.9rem;
-            line-height: 1.5;
+            line-height: 1.55;
+        }
+
+        @media (max-width: 480px) {
+            .meta-grid {
+                grid-template-columns: 1fr;
+            }
+            .report-card {
+                padding: 20px 16px;
+            }
         }
 
         /* Mandatory Disclaimer Note */
@@ -385,38 +478,118 @@
                 </div>
                 <div class="meta-item">
                     <span class="meta-label">Provider (విశ్లేషణ సంస్థ)</span>
-                    <span class="meta-value">Plantix API</span>
+                    <span class="meta-value">Google Gemini AI</span>
                 </div>
             </div>
 
-            <!-- Unconfigured / Pending Configuration Notice -->
-            {% if not is_plantix_configured or not report.predicted_disease %}
-                <div class="unconfigured-notice">
-                    <h3><span>ℹ️</span> Disease analysis is not configured yet.</h3>
+            <!-- Failed Analysis Notice -->
+            {% if report.status == "Failed" %}
+                <div class="failed-notice">
+                    <h3><span>⚠️</span> Analysis Could Not Be Completed</h3>
                     <p>
-                        The official Plantix API endpoint and credentials have not been configured in the system environment yet.
+                        {% if report.explanation %}
+                            {{ report.explanation|linebreaksbr }}
+                        {% else %}
+                            We could not complete the image analysis right now. Please try uploading a clear photo again.
+                        {% endif %}
+                    </p>
+                </div>
+
+            <!-- Pending / Unconfigured Notice -->
+            {% elif report.status == "Pending" %}
+                <div class="unconfigured-notice">
+                    <h3><span>ℹ️</span> Crop disease analysis is not configured yet.</h3>
+                    <p>
+                        {% if report.explanation %}
+                            {{ report.explanation }}
+                        {% else %}
+                            The Google Gemini API key has not been configured in the system environment yet.
+                        {% endif %}
                     </p>
                     <div class="unconfigured-meta">
-                        🔒 <strong>Notice:</strong> Your crop photo has been securely recorded to your farmer account (Report #{{ report.id }}). In compliance with safety standards, zero simulated or fabricated disease diagnoses are generated.
+                        🔒 <strong>Notice:</strong> Your crop photo has been securely recorded to your farmer account (Report #{{ report.id }}). No simulated or fabricated disease diagnoses are generated.
                     </div>
                 </div>
-            {% endif %}
 
-            <!-- Prediction Results Section (Only shown when verified real API output is available) -->
-            {% if report.predicted_disease %}
+            <!-- Completed Analysis Results Section -->
+            {% elif report.status == "Completed" %}
                 <div class="prediction-card">
+                    <div class="prediction-label">Preliminary AI Visual Assessment</div>
                     <div class="prediction-title">
-                        🔬 Predicted Disease: {{ report.predicted_disease }}
+                        🔬 {{ report.predicted_disease|default:"Unable to Identify Reliably" }}
                     </div>
-                    {% if report.confidence_score %}
-                        <div class="confidence-pill">
-                            Confidence Score: {{ report.confidence_score }}%
-                        </div>
-                    {% endif %}
-                    {% if report.explanation %}
+
+                    {% if parsed_explanation.is_structured %}
+                        {% if parsed_explanation.image_clarity %}
+                            <div class="clarity-box {% if parsed_explanation.clarity_status == 'unclear' %}clarity-unclear{% endif %}">
+                                <strong>{% if parsed_explanation.clarity_status == 'unclear' %}⚠️ Image Clarity Alert:{% else %}📷 Image Clarity:{% endif %}</strong> {{ parsed_explanation.image_clarity }}
+                                {% if parsed_explanation.clarity_status == 'unclear' %}
+                                    <div style="margin-top: 6px; font-size: 0.82rem;">
+                                        Please try uploading a sharp, well-lit close-up photo of the affected crop or leaf so the analysis can be more helpful.
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                        {% if parsed_explanation.visible_symptoms %}
+                            <div class="analysis-section">
+                                <div class="analysis-section-title">👀 Visible Symptoms</div>
+                                <ul class="analysis-list">
+                                    {% for item in parsed_explanation.visible_symptoms %}
+                                        <li>{{ item }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if parsed_explanation.explanation %}
+                            <div class="analysis-section">
+                                <div class="analysis-section-title">📝 Simple Explanation</div>
+                                <p>{{ parsed_explanation.explanation }}</p>
+                            </div>
+                        {% endif %}
+
+                        {% if parsed_explanation.possible_causes %}
+                            <div class="analysis-section">
+                                <div class="analysis-section-title">🌱 Possible Causes</div>
+                                <ul class="analysis-list">
+                                    {% for item in parsed_explanation.possible_causes %}
+                                        <li>{{ item }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if parsed_explanation.preventive_measures %}
+                            <div class="analysis-section">
+                                <div class="analysis-section-title">🛡️ Safe Preventive Measures</div>
+                                <ul class="analysis-list">
+                                    {% for item in parsed_explanation.preventive_measures %}
+                                        <li>{{ item }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if parsed_explanation.recommended_next_steps %}
+                            <div class="analysis-section">
+                                <div class="analysis-section-title">✅ Recommended Next Steps</div>
+                                <ul class="analysis-list">
+                                    {% for item in parsed_explanation.recommended_next_steps %}
+                                        <li>{{ item }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if parsed_explanation.uncertainty_note %}
+                            <div class="uncertainty-box">
+                                <strong>ℹ️ Uncertainty Note:</strong> {{ parsed_explanation.uncertainty_note }}
+                            </div>
+                        {% endif %}
+                    {% elif report.explanation %}
                         <div class="explanation-text">
-                            <strong>Details & Recommendations:</strong><br>
-                            {{ report.explanation }}
+                            {{ report.explanation|linebreaksbr }}
                         </div>
                     {% endif %}
                 </div>

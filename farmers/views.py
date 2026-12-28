@@ -9,67 +9,148 @@ from .models import (
     Buyer, CropListing, BuyerOffer,
     BuyerCropRequirement, FarmerSupplyResponse
 )
-from .services import plantix_service, sms_service, geocoding_service
+from .services import gemini_service, sms_service, geocoding_service
+from .translations import (
+    SUPPORTED_LANGUAGES,
+    SUPPORTED_LANGUAGE_NAMES,
+    VALID_ROLES,
+    get_all_translations,
+    get_language_native,
+    get_translations,
+    normalize_language,
+    translate,
+)
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, date
+import logging
 import random
 import os
 import time
 
+logger = logging.getLogger(__name__)
 
 
+def _get_session_language(request):
+    """Resolve active language from query param or session, defaulting to English."""
+    lang_param = request.GET.get("lang", "").strip()
+    if lang_param in SUPPORTED_LANGUAGE_NAMES:
+        request.session["active_language"] = lang_param
+        request.session["selected_languages"] = [lang_param]
+        request.session["selected_languages_str"] = lang_param
+        return lang_param
+    saved = request.session.get("active_language")
+    if saved in SUPPORTED_LANGUAGE_NAMES:
+        return saved
+    selected_list = request.session.get("selected_languages") or []
+    for item in selected_list:
+        if item in SUPPORTED_LANGUAGE_NAMES:
+            return item
+    return "English"
 
 
-SUPPORTED_LANGUAGES = [
-    {"code": "te", "name": "Telugu", "native": "తెలుగు", "region": "ఆంధ్రప్రదేశ్ & తెలంగాణ"},
-    {"code": "en", "name": "English", "native": "English", "region": "All India / General"},
-    {"code": "hi", "name": "Hindi", "native": "हिन्दी", "region": "उत्तर & मध्य भारत"},
-    {"code": "kn", "name": "Kannada", "native": "ಕನ್ನಡ", "region": "ಕರ್ನಾಟಕ"},
-    {"code": "ta", "name": "Tamil", "native": "தமிழ்", "region": "தமிழ்நாடு"},
-    {"code": "mr", "name": "Marathi", "native": "मराठी", "region": "महाराष्ट्र"},
-    {"code": "ml", "name": "Malayalam", "native": "മലയാളം", "region": "കേരളം"},
-    {"code": "gu", "name": "Gujarati", "native": "ગુજરાતી", "region": "ગુજરાત"},
-    {"code": "or", "name": "Odia", "native": "ଓଡ଼ିଆ", "region": "ଓଡ଼ିଶା"},
-]
+def _get_authenticated_farmer_for_role(request):
+    """
+    Validate that the current session has an authenticated Farmer AND does not
+    belong to a conflicting non-farmer role.
+    Returns (farmer, redirect_response_or_None).
+    """
+    selected_role = request.session.get("selected_role")
+    if selected_role in ("trader", "renter"):
+        return None, redirect("auth_options")
+    farmer_id = request.session.get("farmer_id")
+    if not farmer_id:
+        return None, redirect("login_farmer")
+    farmer = Farmer.objects.filter(id=farmer_id).first()
+    if not farmer:
+        return None, redirect("login_farmer")
+    return farmer, None
 
 
 def select_language(request):
     """
-    Language selection step before accessing the registration or login page.
-    Allows farmers to choose multiple preferred languages and dynamically updates the page.
+    PAGE 1: Language selection step.
+    - Initially NO language is selected automatically.
+    - Users pick a single preferred language individually.
+    - Selecting a language immediately updates the page and Continue button.
+    - Persists the selected language in the Django session.
     """
     if request.method == "POST":
-        selected_languages = request.POST.getlist("languages")
-        active_language = request.POST.get("active_language", "").strip()
+        chosen_language = request.POST.get("language", "").strip()
+        if not chosen_language:
+            # Backward compatibility if a legacy form posts 'languages'
+            posted_list = [l.strip() for l in request.POST.getlist("languages") if l.strip()]
+            chosen_language = posted_list[0] if posted_list else ""
 
-        if not selected_languages:
-            current_active = active_language or request.session.get("active_language", "Telugu")
+        if not chosen_language or chosen_language not in SUPPORTED_LANGUAGE_NAMES:
             return render(request, "farmers/select_language.html", {
                 "languages": SUPPORTED_LANGUAGES,
-                "selected_languages": [],
-                "active_language": current_active,
-                "error": "దయచేసి కనీసం ఒక భాషను ఎంచుకోండి / Please select at least one language to proceed."
+                "selected_language": "",
+                "active_language": "",
+                "tr": get_translations("English"),
+                "all_translations": get_all_translations(),
+                "error": translate("English", "error_select_language"),
             })
 
-        if not active_language or active_language not in selected_languages:
-            active_language = selected_languages[0]
+        request.session["selected_languages"] = [chosen_language]
+        request.session["selected_languages_str"] = chosen_language
+        request.session["active_language"] = chosen_language
 
-        # Persist selected languages and active display language in session
-        request.session["selected_languages"] = selected_languages
-        request.session["selected_languages_str"] = ", ".join(selected_languages)
-        request.session["active_language"] = active_language
+        return redirect("select_role")
 
-        # Redirect user into Rythu Mitra Auth Options page (Login or Register)
-        return redirect("auth_options")
-
-    # On GET, retrieve existing selections or pre-select Telugu & English by default
-    current_selected = request.session.get("selected_languages", ["Telugu", "English"])
-    current_active = request.session.get("active_language", "Telugu")
+    # On GET: preserve selection only if user already picked a single language in this session
+    # (so clicking Back from Role Selection keeps it); otherwise start with NONE selected.
+    saved_lang = request.session.get("active_language", "")
+    selected_language = saved_lang if saved_lang in SUPPORTED_LANGUAGE_NAMES else ""
+    display_lang = selected_language or "English"
 
     return render(request, "farmers/select_language.html", {
         "languages": SUPPORTED_LANGUAGES,
-        "selected_languages": current_selected,
-        "active_language": current_active,
+        "selected_language": selected_language,
+        "active_language": selected_language,
+        "active_language_native": get_language_native(selected_language) if selected_language else "",
+        "tr": get_translations(display_lang),
+        "all_translations": get_all_translations(),
+    })
+
+
+def select_role(request):
+    """
+    PAGE 2: User role selection step (Farmer, Trader, Renter).
+    Validates role strictly on the backend and persists in session.
+    """
+    saved_lang = request.session.get("active_language")
+    if not saved_lang or saved_lang not in SUPPORTED_LANGUAGE_NAMES:
+        return redirect("select_language")
+
+    active_language = _get_session_language(request)
+    tr = get_translations(active_language)
+    error = None
+
+    if request.method == "POST":
+        role = request.POST.get("role", "").strip().lower()
+        if role not in VALID_ROLES:
+            error = tr["error_select_role"]
+        else:
+            request.session["selected_role"] = role
+            return redirect("auth_options")
+
+    current_role = request.session.get("selected_role", "")
+    if current_role not in VALID_ROLES:
+        current_role = ""
+
+    roles = [
+        {"key": "farmer", "icon": "👨‍🌾", "title": tr["role_farmer_title"], "desc": tr["role_farmer_desc"]},
+        {"key": "trader", "icon": "🏢", "title": tr["role_trader_title"], "desc": tr["role_trader_desc"]},
+        {"key": "renter", "icon": "🚜", "title": tr["role_renter_title"], "desc": tr["role_renter_desc"]},
+    ]
+
+    return render(request, "farmers/select_role.html", {
+        "roles": roles,
+        "selected_role": current_role,
+        "active_language": active_language,
+        "active_language_native": get_language_native(active_language),
+        "tr": tr,
+        "error": error,
     })
 
 
@@ -98,22 +179,57 @@ def api_search_location(request):
 
 def auth_options(request):
     """
-    Landing choice page after language selection.
-    Presents the farmer with 2 clear options:
-    1. Register as a New Farmer (కొత్త రైతు నమోదు)
-    2. Login with Mobile Number & OTP for Existing Farmers (రైతు లాగిన్)
+    PAGE 3: Role-aware Registration and Login page.
+    Displays two vertically arranged buttons in exact order:
+    1. Registration
+    2. Login
     """
-    selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
-    active_language = request.GET.get("lang") or request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
+    active_language = _get_session_language(request)
+    tr = get_translations(active_language)
 
-    if active_language:
-        request.session["active_language"] = active_language
+    selected_role = request.session.get("selected_role", "")
+    if selected_role not in VALID_ROLES:
+        return redirect("select_role")
+
+    from django.urls import reverse
+
+    if selected_role == "farmer":
+        role_icon = "👨‍🌾"
+        role_title = tr["role_farmer_title"]
+        register_url = reverse("register_farmer")
+        login_url = reverse("login_farmer")
+        register_desc = tr["auth_desc_farmer_register"]
+        login_desc = tr["auth_desc_farmer_login"]
+    elif selected_role == "trader":
+        role_icon = "🏢"
+        role_title = tr["role_trader_title"]
+        register_url = reverse("buyer_register")
+        login_url = reverse("buyer_login")
+        register_desc = tr["auth_desc_trader_register"]
+        login_desc = tr["auth_desc_trader_login"]
+    else:  # renter
+        role_icon = "🚜"
+        role_title = tr["role_renter_title"]
+        register_url = reverse("renter_register")
+        login_url = reverse("renter_login")
+        register_desc = tr["auth_desc_renter_register"]
+        login_desc = tr["auth_desc_renter_login"]
 
     return render(request, "farmers/auth_options.html", {
-        "selected_languages": selected_languages,
+        "selected_languages": request.session.get("selected_languages", [active_language]),
         "active_language": active_language,
-        "is_logged_in": bool(request.session.get("farmer_id")),
+        "active_language_native": get_language_native(active_language),
+        "selected_role": selected_role,
+        "role_icon": role_icon,
+        "role_title": role_title,
+        "register_url": register_url,
+        "login_url": login_url,
+        "register_desc": register_desc,
+        "login_desc": login_desc,
+        "tr": tr,
+        "is_logged_in": bool(request.session.get("farmer_id")) if selected_role == "farmer" else bool(request.session.get("buyer_id")) if selected_role == "trader" else False,
         "farmer_name": request.session.get("farmer_name"),
+        "buyer_business_name": request.session.get("buyer_business_name"),
     })
 
 
@@ -122,24 +238,30 @@ def login_farmer(request):
     Farmer login page via mobile number.
     Sends a 6-digit OTP to existing registered farmers.
     """
-    selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
-    active_language = request.GET.get("lang") or request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
+    if request.session.get("selected_role") in ("trader", "renter"):
+        return redirect("auth_options")
 
-    if active_language:
-        request.session["active_language"] = active_language
+    active_language = _get_session_language(request)
+    selected_languages = request.session.get("selected_languages", [active_language])
+    tr = get_translations(active_language)
 
     mobile_param = request.GET.get("mobile", "").strip()
 
     if request.method == "POST":
         mobile = request.POST.get("mobile", "").strip()
-        current_active = request.POST.get("active_language", active_language)
+        posted_lang = request.POST.get("active_language", active_language).strip()
+        current_active = normalize_language(posted_lang, default=active_language)
         request.session["active_language"] = current_active
+        request.session["selected_role"] = "farmer"
+        tr = get_translations(current_active)
 
         if not (len(mobile) == 10 and mobile.isdigit()):
             return render(request, "farmers/login.html", {
                 "selected_languages": selected_languages,
                 "active_language": current_active,
-                "error": "దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి / Please enter a valid 10-digit mobile number.",
+                "active_language_native": get_language_native(current_active),
+                "tr": tr,
+                "error": tr["login_err_mobile"],
                 "entered_mobile": mobile,
             })
 
@@ -148,7 +270,9 @@ def login_farmer(request):
             return render(request, "farmers/login.html", {
                 "selected_languages": selected_languages,
                 "active_language": current_active,
-                "error": "ఈ మొబైల్ నంబర్ ఇంకా నమోదు కాలేదు. దయచేసి కొత్త రైతుగా నమోదు చేసుకోండి. / This mobile number is not registered yet. Please register as a new farmer.",
+                "active_language_native": get_language_native(current_active),
+                "tr": tr,
+                "error": tr["login_err_not_reg"],
                 "not_registered": True,
                 "entered_mobile": mobile,
             })
@@ -171,53 +295,81 @@ def login_farmer(request):
     return render(request, "farmers/login.html", {
         "selected_languages": selected_languages,
         "active_language": active_language,
+        "active_language_native": get_language_native(active_language),
+        "tr": tr,
         "entered_mobile": mobile_param,
     })
 
 
 def register_farmer(request):
     """
-    Farmer registration page. Enforces prior language selection and renders in active language.
+    Farmer registration page. Reuses OTP verification and Farmer model.
+    Supports manual entry or permission-based geolocation auto-fill for
+    village, district, town, state, and PIN code.
     """
-    selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
-    active_language = request.GET.get("lang") or request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
+    if request.session.get("selected_role") in ("trader", "renter"):
+        return redirect("auth_options")
 
-    if active_language:
-        request.session["active_language"] = active_language
+    active_language = _get_session_language(request)
+    selected_languages = request.session.get("selected_languages", [active_language])
+    tr = get_translations(active_language)
 
     prefill_mobile = request.GET.get("mobile", "").strip()
 
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         mobile = request.POST.get("mobile", "").strip()
-        state = request.POST.get("state", "").strip()
+        state = request.POST.get("state", "").strip() or "Andhra Pradesh"
         district = request.POST.get("district", "").strip()
+        town = request.POST.get("town", "").strip()
         village = request.POST.get("village", "").strip()
+        total_land_raw = request.POST.get("total_land_acres", "").strip()
         address = request.POST.get("address", "").strip()
         pincode = request.POST.get("pincode", "").strip()
         lat_str = request.POST.get("latitude", "").strip()
         lon_str = request.POST.get("longitude", "").strip()
-        current_active = request.POST.get("active_language", active_language)
+        posted_lang = request.POST.get("active_language", active_language).strip()
+        current_active = normalize_language(posted_lang, default=active_language)
         request.session["active_language"] = current_active
+        request.session["selected_role"] = "farmer"
+        tr = get_translations(current_active)
+
+        form_ctx = {
+            "selected_languages": selected_languages,
+            "active_language": current_active,
+            "active_language_native": get_language_native(current_active),
+            "tr": tr,
+            "form_name": name,
+            "form_mobile": mobile,
+            "form_state": state,
+            "form_district": district,
+            "form_town": town,
+            "form_village": village,
+            "form_total_land_acres": total_land_raw,
+            "form_address": address,
+            "form_pincode": pincode,
+            "form_latitude": lat_str,
+            "form_longitude": lon_str,
+        }
 
         if not (
             name and len(mobile) == 10 and mobile.isdigit()
             and state and district and village
         ):
-            return render(request, "farmers/register.html", {
-                "error": "దయచేసి అన్ని వివరాలను సరిగ్గా నమోదు చేయండి / Please enter all details correctly.",
-                "selected_languages": selected_languages,
-                "active_language": current_active,
-                "form_name": name,
-                "form_mobile": mobile,
-                "form_state": state,
-                "form_district": district,
-                "form_village": village,
-                "form_address": address,
-                "form_pincode": pincode,
-                "form_latitude": lat_str,
-                "form_longitude": lon_str,
-            })
+            form_ctx["error"] = tr["reg_err_required"]
+            return render(request, "farmers/register.html", form_ctx)
+
+        # Validate total agricultural land in acres if supplied
+        total_land_val = None
+        if total_land_raw:
+            try:
+                total_land_val = Decimal(total_land_raw)
+                if total_land_val <= 0 or total_land_val > Decimal("99999.99"):
+                    form_ctx["error"] = tr["reg_err_land"]
+                    return render(request, "farmers/register.html", form_ctx)
+            except (InvalidOperation, ValueError):
+                form_ctx["error"] = tr["reg_err_land"]
+                return render(request, "farmers/register.html", form_ctx)
 
         # Validate coordinates if provided
         lat_val = None
@@ -228,37 +380,13 @@ def register_farmer(request):
                 lat_val = Decimal(str(f_lat))
                 lon_val = Decimal(str(f_lon))
             else:
-                return render(request, "farmers/register.html", {
-                    "error": "చెల్లని లొకేషన్ కోఆర్డినేట్లు. దయచేసి మ్యాప్‌లో లొకేషన్‌ను మళ్లీ పిన్ చేసి నిర్ధారించండి / Invalid coordinates. Please pin your location on the map.",
-                    "selected_languages": selected_languages,
-                    "active_language": current_active,
-                    "form_name": name,
-                    "form_mobile": mobile,
-                    "form_state": state,
-                    "form_district": district,
-                    "form_village": village,
-                    "form_address": address,
-                    "form_pincode": pincode,
-                    "form_latitude": lat_str,
-                    "form_longitude": lon_str,
-                })
+                form_ctx["error"] = tr["reg_err_coords"]
+                return render(request, "farmers/register.html", form_ctx)
 
         if Farmer.objects.filter(mobile=mobile).exists():
-            return render(request, "farmers/register.html", {
-                "error": "ఈ మొబైల్ నంబర్ ఇప్పటికే నమోదై ఉంది. దయచేసి లాగిన్ అవ్వండి. / This mobile number is already registered. Please Login.",
-                "already_registered": True,
-                "selected_languages": selected_languages,
-                "active_language": current_active,
-                "form_mobile": mobile,
-                "form_name": name,
-                "form_state": state,
-                "form_district": district,
-                "form_village": village,
-                "form_address": address,
-                "form_pincode": pincode,
-                "form_latitude": lat_str,
-                "form_longitude": lon_str,
-            })
+            form_ctx["error"] = tr["reg_err_exists"]
+            form_ctx["already_registered"] = True
+            return render(request, "farmers/register.html", form_ctx)
 
         otp = str(random.randint(100000, 999999))
 
@@ -267,7 +395,9 @@ def register_farmer(request):
             "mobile": mobile,
             "state": state,
             "district": district,
+            "town": town,
             "village": village,
+            "total_land_acres": str(total_land_val) if total_land_val is not None else None,
             "address": address or None,
             "pincode": pincode or None,
             "latitude": str(lat_val) if lat_val is not None else None,
@@ -289,6 +419,8 @@ def register_farmer(request):
     return render(request, "farmers/register.html", {
         "selected_languages": selected_languages,
         "active_language": active_language,
+        "active_language_native": get_language_native(active_language),
+        "tr": tr,
         "form_mobile": prefill_mobile,
     })
 
@@ -296,13 +428,15 @@ def register_farmer(request):
 def verify_otp(request):
     """
     Unified OTP verification view for both Registration and Login flows.
+    Redirects authenticated farmers to the Farmer Dashboard.
     """
     saved_otp = request.session.get("otp")
     otp_mobile = request.session.get("otp_mobile")
     otp_action = request.session.get("otp_action", "login")  # 'login' or 'register'
     otp_farmer_name = request.session.get("otp_farmer_name", "")
-    selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
-    active_language = request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
+    active_language = _get_session_language(request)
+    selected_languages = request.session.get("selected_languages", [active_language])
+    tr = get_translations(active_language)
 
     # If no OTP in session, redirect to auth options
     if not saved_otp or not otp_mobile:
@@ -315,7 +449,6 @@ def verify_otp(request):
         attempts = request.session.get("otp_attempts", 0)
 
         if attempts >= 5:
-            # Clear pending OTP session
             request.session.pop("otp", None)
             request.session.pop("otp_mobile", None)
             request.session.pop("otp_action", None)
@@ -328,27 +461,28 @@ def verify_otp(request):
         request.session["otp_attempts"] = attempts + 1
 
         if entered_otp == saved_otp:
-            # OTP verified successfully!
             if otp_action == "register":
                 pending_farmer = request.session.get("pending_farmer")
                 if pending_farmer:
-                    # Convert latitude/longitude back to Decimal if present
                     create_data = dict(pending_farmer)
                     if create_data.get("latitude"):
                         create_data["latitude"] = Decimal(str(create_data["latitude"]))
                     if create_data.get("longitude"):
                         create_data["longitude"] = Decimal(str(create_data["longitude"]))
+                    if create_data.get("total_land_acres"):
+                        create_data["total_land_acres"] = Decimal(str(create_data["total_land_acres"]))
                     farmer = Farmer.objects.create(**create_data)
+                    request.session["selected_role"] = "farmer"
                     request.session["farmer_id"] = farmer.id
                     request.session["farmer_name"] = farmer.name
                     request.session["farmer_mobile"] = farmer.mobile
                     request.session["farmer_state"] = farmer.state
                     request.session["farmer_district"] = farmer.district
+                    request.session["farmer_town"] = farmer.town
                     request.session["farmer_village"] = farmer.village
                     request.session["farmer_latitude"] = str(farmer.latitude) if farmer.latitude else None
                     request.session["farmer_longitude"] = str(farmer.longitude) if farmer.longitude else None
 
-                # Clear OTP keys
                 request.session.pop("otp", None)
                 request.session.pop("otp_mobile", None)
                 request.session.pop("otp_action", None)
@@ -356,7 +490,7 @@ def verify_otp(request):
                 request.session.pop("pending_farmer", None)
                 request.session.pop("otp_attempts", None)
 
-                return redirect("registration_success")
+                return redirect("farmer_dashboard")
 
             else:  # Login flow
                 farmer_id = request.session.get("otp_farmer_id")
@@ -366,16 +500,17 @@ def verify_otp(request):
                     else Farmer.objects.filter(mobile=otp_mobile).first()
                 )
                 if farmer:
+                    request.session["selected_role"] = "farmer"
                     request.session["farmer_id"] = farmer.id
                     request.session["farmer_name"] = farmer.name
                     request.session["farmer_mobile"] = farmer.mobile
                     request.session["farmer_state"] = farmer.state
                     request.session["farmer_district"] = farmer.district
+                    request.session["farmer_town"] = farmer.town
                     request.session["farmer_village"] = farmer.village
                     request.session["farmer_latitude"] = str(farmer.latitude) if farmer.latitude else None
                     request.session["farmer_longitude"] = str(farmer.longitude) if farmer.longitude else None
 
-                # Clear OTP keys
                 request.session.pop("otp", None)
                 request.session.pop("otp_mobile", None)
                 request.session.pop("otp_action", None)
@@ -383,17 +518,19 @@ def verify_otp(request):
                 request.session.pop("otp_farmer_id", None)
                 request.session.pop("otp_attempts", None)
 
-                return redirect("schemes_list")
+                return redirect("farmer_dashboard")
 
         return render(request, "farmers/verify_otp.html", {
-            "error": "తప్పు OTP. దయచేసి సరైన 6 అంకెల OTP నమోదు చేయండి / Incorrect OTP. Please try again.",
+            "error": tr["otp_err_invalid"],
             "otp_action": otp_action,
             "masked_mobile": masked_mobile,
             "mobile": otp_mobile,
             "farmer_name": otp_farmer_name,
             "demo_otp": saved_otp,
             "active_language": active_language,
+            "active_language_native": get_language_native(active_language),
             "selected_languages": selected_languages,
+            "tr": tr,
         })
 
     return render(request, "farmers/verify_otp.html", {
@@ -403,7 +540,9 @@ def verify_otp(request):
         "farmer_name": otp_farmer_name,
         "demo_otp": saved_otp,
         "active_language": active_language,
+        "active_language_native": get_language_native(active_language),
         "selected_languages": selected_languages,
+        "tr": tr,
     })
 
 
@@ -429,17 +568,129 @@ def resend_otp(request):
 
 def logout_farmer(request):
     """
-    Logs out the authenticated farmer while preserving preferred languages.
+    Logs out the authenticated farmer while preserving preferred language.
     """
     request.session.pop("farmer_id", None)
     request.session.pop("farmer_name", None)
     request.session.pop("farmer_mobile", None)
     request.session.pop("farmer_state", None)
     request.session.pop("farmer_district", None)
+    request.session.pop("farmer_town", None)
     request.session.pop("farmer_village", None)
     request.session.pop("farmer_latitude", None)
     request.session.pop("farmer_longitude", None)
+    if request.session.get("selected_role") not in VALID_ROLES:
+        request.session["selected_role"] = "farmer"
     return redirect("auth_options")
+
+
+def farmer_dashboard(request):
+    """
+    PAGE 4: Farmer Dashboard.
+    Requires authenticated farmer account and farmer role.
+    Shows five vertical service buttons in exact order:
+      1. Register Crop Details
+      2. Check Crop Health
+      3. Check Weather Alerts
+      4. Sell Your Crops
+      5. Rental Service
+    """
+    farmer, err_redirect = _get_authenticated_farmer_for_role(request)
+    if err_redirect:
+        return err_redirect
+
+    request.session["selected_role"] = "farmer"
+    active_language = _get_session_language(request)
+    tr = get_translations(active_language)
+
+    return render(request, "farmers/farmer_dashboard.html", {
+        "farmer": farmer,
+        "active_language": active_language,
+        "active_language_native": get_language_native(active_language),
+        "tr": tr,
+        "is_logged_in": True,
+        "farmer_name": farmer.name,
+    })
+
+
+def farmer_weather_alerts(request):
+    """
+    Placeholder page for Weather Alerts (no weather integration exists yet).
+    """
+    farmer, err_redirect = _get_authenticated_farmer_for_role(request)
+    if err_redirect:
+        return err_redirect
+
+    active_language = _get_session_language(request)
+    tr = get_translations(active_language)
+
+    return render(request, "farmers/service_placeholder.html", {
+        "farmer": farmer,
+        "active_language": active_language,
+        "active_language_native": get_language_native(active_language),
+        "tr": tr,
+        "icon": "🌦️",
+        "page_title": tr["weather_title"],
+        "heading": tr["weather_coming_title"],
+        "description": tr["weather_coming_desc"],
+        "location_label": tr["weather_location_label"],
+        "location_value": farmer.general_location,
+        "back_url_name": "farmer_dashboard",
+        "back_label": tr["weather_back_dash"],
+    })
+
+
+def farmer_rental_service(request):
+    """
+    Placeholder page for Rental Service button on the Farmer Dashboard.
+    No rental models, forms, booking systems, or payments are implemented yet.
+    """
+    farmer, err_redirect = _get_authenticated_farmer_for_role(request)
+    if err_redirect:
+        return err_redirect
+
+    active_language = _get_session_language(request)
+    tr = get_translations(active_language)
+
+    return render(request, "farmers/service_placeholder.html", {
+        "farmer": farmer,
+        "active_language": active_language,
+        "active_language_native": get_language_native(active_language),
+        "tr": tr,
+        "icon": "🚜",
+        "page_title": tr["rental_title"],
+        "heading": tr["rental_coming_title"],
+        "description": tr["rental_coming_desc"],
+        "back_url_name": "farmer_dashboard",
+        "back_label": tr["rental_back_dash"],
+    })
+
+
+def renter_auth_placeholder(request, mode="register"):
+    """
+    Placeholder navigation page for Renter Registration / Login.
+    Keeps the architecture ready for future renter features without fake auth or DB models.
+    """
+    if request.session.get("selected_role") != "renter":
+        return redirect("select_role")
+
+    active_language = _get_session_language(request)
+    tr = get_translations(active_language)
+    is_login = (mode == "login")
+
+    return render(request, "farmers/service_placeholder.html", {
+        "active_language": active_language,
+        "active_language_native": get_language_native(active_language),
+        "tr": tr,
+        "icon": "🚜",
+        "page_title": tr["renter_login_title"] if is_login else tr["renter_reg_title"],
+        "heading": tr["renter_login_title"] if is_login else tr["renter_reg_title"],
+        "description": tr["renter_coming_desc"],
+        "back_url_name": "auth_options",
+        "back_label": tr["renter_back_auth"],
+        "secondary_url_name": "select_role",
+        "secondary_label": tr["renter_back_role"],
+    })
 
 
 def registration_success(request):
@@ -555,13 +806,9 @@ def add_farmer_crop(request):
     Allows authenticated farmers to enter the crop they are currently growing.
     Redirects to login if the farmer is not authenticated in session.
     """
-    farmer_id = request.session.get("farmer_id")
-    if not farmer_id:
-        return redirect("login_farmer")
-
-    farmer = Farmer.objects.filter(id=farmer_id).first()
-    if not farmer:
-        return redirect("login_farmer")
+    farmer, err_redirect = _get_authenticated_farmer_for_role(request)
+    if err_redirect:
+        return err_redirect
 
     selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
     active_language = request.GET.get("lang") or request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
@@ -643,13 +890,9 @@ def farmer_crops_list(request):
     Displays the list of registered crops for the currently authenticated farmer.
     Redirects to login if the farmer is not authenticated in session.
     """
-    farmer_id = request.session.get("farmer_id")
-    if not farmer_id:
-        return redirect("login_farmer")
-
-    farmer = Farmer.objects.filter(id=farmer_id).first()
-    if not farmer:
-        return redirect("login_farmer")
+    farmer, err_redirect = _get_authenticated_farmer_for_role(request)
+    if err_redirect:
+        return err_redirect
 
     selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
     active_language = request.GET.get("lang") or request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
@@ -675,21 +918,22 @@ def farmer_crops_list(request):
 def crop_disease_detection(request):
     """
     Crop Disease Detection view.
-    Provides camera capture, file upload, crop selector, and image preview.
-    Saves report and processes via Plantix service.
+    Provides camera capture, file upload, crop selector, language selector, and image preview.
+    Saves report and analyzes uploaded image bytes via Google Gemini API.
     """
-    farmer_id = request.session.get("farmer_id")
-    if not farmer_id:
-        return redirect("login_farmer")
+    farmer, err_redirect = _get_authenticated_farmer_for_role(request)
+    if err_redirect:
+        return err_redirect
 
-    farmer = Farmer.objects.filter(id=farmer_id).first()
-    if not farmer:
-        return redirect("login_farmer")
-
+    supported_language_names = {lang["name"] for lang in SUPPORTED_LANGUAGES}
     selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
-    active_language = request.GET.get("lang") or request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
-    if active_language:
-        request.session["active_language"] = active_language
+    active_language = (
+        request.GET.get("lang")
+        or request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
+    )
+    if active_language not in supported_language_names:
+        active_language = "Telugu"
+    request.session["active_language"] = active_language
 
     farmer_crops = farmer.crops.all().order_by("-created_date")
     error = None
@@ -697,24 +941,39 @@ def crop_disease_detection(request):
     if request.method == "POST":
         image_file = request.FILES.get("image") or request.FILES.get("image_camera")
         crop_id = request.POST.get("crop_id", "").strip()
+        posted_language = request.POST.get("language", "").strip()
+        if posted_language in supported_language_names:
+            active_language = posted_language
+            request.session["active_language"] = active_language
 
-        # Validate image file presence
+        resolved_mime = None
+        # Validate image file presence, format, and size
         if not image_file:
             error = "దయచేసి విశ్లేషణ కోసం పంట ఆకు లేదా మొక్క ఫోటోను ఎంచుకోండి లేదా తీయండి / Please take a photo or upload an image to analyze."
         else:
-            filename = image_file.name.lower()
+            filename = (image_file.name or "").lower()
             allowed_extensions = (".jpg", ".jpeg", ".png", ".webp")
-            if not any(filename.endswith(ext) for ext in allowed_extensions):
+            content_type = getattr(image_file, "content_type", None)
+            normalized_ct = gemini_service.normalize_mime_type(content_type)
+            has_valid_ext = any(filename.endswith(ext) for ext in allowed_extensions)
+
+            if not has_valid_ext:
+                error = "దయచేసి సరైన ఫోటో ఫైల్ (JPG, JPEG, PNG, WEBP) మాత్రమే ఎంచుకోండి / Please upload a valid image file (JPG, JPEG, PNG, WEBP)."
+            elif content_type and content_type.lower() not in ("application/octet-stream", "") and not normalized_ct:
                 error = "దయచేసి సరైన ఫోటో ఫైల్ (JPG, JPEG, PNG, WEBP) మాత్రమే ఎంచుకోండి / Please upload a valid image file (JPG, JPEG, PNG, WEBP)."
             elif image_file.size > 5 * 1024 * 1024:
                 error = "ఫోటో సైజు 5MB కంటే తక్కువగా ఉండాలి / Image file size must be less than 5 MB."
+            else:
+                resolved_mime = gemini_service.resolve_mime_type(filename=filename, content_type=content_type)
+                if not resolved_mime:
+                    error = "దయచేసి సరైన ఫోటో ఫైల్ (JPG, JPEG, PNG, WEBP) మాత్రమే ఎంచుకోండి / Please upload a valid image file (JPG, JPEG, PNG, WEBP)."
 
         if not error:
             selected_crop = None
             if crop_id:
                 selected_crop = FarmerCrop.objects.filter(id=crop_id, farmer=farmer).first()
 
-            # Save initial report record
+            # Save initial report record in the existing CropDiseaseReport model
             report = CropDiseaseReport.objects.create(
                 farmer=farmer,
                 crop=selected_crop,
@@ -722,21 +981,35 @@ def crop_disease_detection(request):
                 status="Pending",
                 predicted_disease=None,
                 confidence_score=None,
-                explanation="Disease analysis is not configured yet.",
+                explanation="Analysis is in progress.",
             )
 
-            # Invoke Plantix service safely
+            # Read image bytes via Django's FileField interface (storage-backend safe)
             crop_name = selected_crop.crop_name if selected_crop else None
             try:
-                analysis_result = plantix_service.analyze_crop_image(report.image.path, crop_name=crop_name)
-                report.status = analysis_result.get("status", "Pending")
+                with report.image.open("rb") as stored_image:
+                    image_bytes = stored_image.read()
+
+                analysis_result = gemini_service.analyze_crop_image(
+                    image_bytes=image_bytes,
+                    mime_type=resolved_mime,
+                    crop_name=crop_name,
+                    language=active_language,
+                )
+                report.status = analysis_result.get("status", "Failed")
                 report.predicted_disease = analysis_result.get("predicted_disease")
-                report.confidence_score = analysis_result.get("confidence_score")
-                report.explanation = analysis_result.get("explanation", "Disease analysis is not configured yet.")
+                report.confidence_score = None  # Never store fabricated confidence percentages
+                report.explanation = analysis_result.get("explanation") or ""
                 report.save()
-            except Exception as e:
+            except Exception:
+                logger.exception("Unexpected error processing crop disease report #%s", report.id)
                 report.status = "Failed"
-                report.explanation = f"Error during analysis: {str(e)}"
+                report.predicted_disease = None
+                report.confidence_score = None
+                report.explanation = (
+                    "మీ పంట ఫోటోను విశ్లేషించేటప్పుడు సమస్య ఏర్పడింది. మీ ఫోటో సురక్షితంగా భద్రపరచబడింది. దయచేసి మళ్లీ ప్రయత్నించండి. / "
+                    "Something went wrong while analyzing your crop photo. Your photo has been saved safely. Please try again later."
+                )
                 report.save()
 
             return redirect("crop_disease_report_detail", report_id=report.id)
@@ -745,11 +1018,12 @@ def crop_disease_detection(request):
         "farmer": farmer,
         "farmer_crops": farmer_crops,
         "error": error,
+        "supported_languages": SUPPORTED_LANGUAGES,
         "selected_languages": selected_languages,
         "active_language": active_language,
         "is_logged_in": True,
         "farmer_name": farmer.name,
-        "is_plantix_configured": plantix_service.is_plantix_configured(),
+        "is_gemini_configured": gemini_service.is_gemini_configured(),
     })
 
 
@@ -758,13 +1032,9 @@ def crop_disease_report_detail(request, report_id):
     Displays the analysis report for a specific disease detection request.
     Strictly isolated: only the owning farmer can view their own report.
     """
-    farmer_id = request.session.get("farmer_id")
-    if not farmer_id:
-        return redirect("login_farmer")
-
-    farmer = Farmer.objects.filter(id=farmer_id).first()
-    if not farmer:
-        return redirect("login_farmer")
+    farmer, err_redirect = _get_authenticated_farmer_for_role(request)
+    if err_redirect:
+        return err_redirect
 
     selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
     active_language = request.GET.get("lang") or request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
@@ -775,14 +1045,17 @@ def crop_disease_report_detail(request, report_id):
     if not report:
         raise Http404("Report not found or you do not have permission to view it.")
 
+    parsed_explanation = gemini_service.parse_report_explanation(report.explanation)
+
     return render(request, "farmers/disease_report_detail.html", {
         "report": report,
+        "parsed_explanation": parsed_explanation,
         "farmer": farmer,
         "selected_languages": selected_languages,
         "active_language": active_language,
         "is_logged_in": True,
         "farmer_name": farmer.name,
-        "is_plantix_configured": plantix_service.is_plantix_configured(),
+        "is_gemini_configured": gemini_service.is_gemini_configured(),
     })
 
 
@@ -790,13 +1063,9 @@ def crop_disease_reports_history(request):
     """
     Displays history of disease detection reports for the authenticated farmer.
     """
-    farmer_id = request.session.get("farmer_id")
-    if not farmer_id:
-        return redirect("login_farmer")
-
-    farmer = Farmer.objects.filter(id=farmer_id).first()
-    if not farmer:
-        return redirect("login_farmer")
+    farmer, err_redirect = _get_authenticated_farmer_for_role(request)
+    if err_redirect:
+        return err_redirect
 
     selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
     active_language = request.GET.get("lang") or request.session.get("active_language", selected_languages[0] if selected_languages else "Telugu")
@@ -844,10 +1113,19 @@ def get_authenticated_buyer(request):
 # Buyer Authentication & Accounts (Phase 2)
 # ------------------------------------------------------------------------------
 
+def _clear_buyer_otp_session(request):
+    """Remove all active buyer OTP session keys to prevent reuse."""
+    request.session.pop("buyer_otp", None)
+    request.session.pop("buyer_otp_mobile", None)
+    request.session.pop("buyer_otp_timestamp", None)
+    request.session.pop("buyer_otp_attempts", None)
+
+
 def buyer_request_otp(request):
     """
     AJAX endpoint to initiate mobile OTP generation for Buyer Registration.
-    Enforces 10-digit validation, unicity check, 60s cooldown, and test mode fallback.
+    Enforces 10-digit validation, unicity check, 60s cooldown (same mobile),
+    invalidates any previous OTP, and uses the existing SMS service.
     """
     if request.method != "POST":
         return JsonResponse({"success": False, "message": "Invalid request method."}, status=405)
@@ -869,36 +1147,48 @@ def buyer_request_otp(request):
             "message": "ఈ మొబైల్ నంబర్ ఇప్పటికే కొనుగోలుదారుగా నమోదై ఉంది. దయచేసి లాగిన్ అవ్వండి. / This mobile number is already registered as a buyer. Please login."
         }, status=400)
 
-    # Enforce 60-second cooldown
+    # Enforce 60-second cooldown when re-requesting for the same mobile number
     last_sent_time = request.session.get("buyer_otp_timestamp", 0)
+    last_sent_mobile = request.session.get("buyer_otp_mobile")
     current_time = time.time()
-    elapsed = current_time - last_sent_time
-    if elapsed < 60:
-        remaining = int(60 - elapsed)
+    if last_sent_mobile == mobile and last_sent_time:
+        elapsed = current_time - last_sent_time
+        if elapsed < 60:
+            remaining = int(60 - elapsed)
+            return JsonResponse({
+                "success": False,
+                "cooldown_active": True,
+                "cooldown_remaining": max(1, remaining),
+                "message": f"దయచేసి మరొక OTP కోరడానికి {max(1, remaining)} సెకన్లు వేచి ఉండండి / Please wait {max(1, remaining)}s before requesting a new OTP."
+            }, status=429)
+
+    # Invalidate any previously issued OTP and verification state before issuing a fresh OTP
+    _clear_buyer_otp_session(request)
+    request.session.pop("buyer_verified_mobile", None)
+
+    # Generate fresh 6-digit OTP
+    otp = f"{random.randint(100000, 999999)}"
+
+    # Dispatch via existing SMS service before persisting OTP as active
+    sms_result = sms_service.send_buyer_otp_sms(mobile, otp)
+    if not sms_result.get("sent") and not sms_result.get("is_development_mode"):
         return JsonResponse({
             "success": False,
-            "cooldown_active": True,
-            "cooldown_remaining": remaining,
-            "message": f"దయచేసి మరొక OTP కోరడానికి {remaining} సెకన్లు వేచి ఉండండి / Please wait {remaining}s before requesting a new OTP."
-        }, status=429)
-
-    # Generate 6-digit OTP
-    otp = str(random.randint(100000, 999999))
+            "message": sms_result.get(
+                "message",
+                "OTP పంపడం సాధ్యం కాలేదు. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి / Failed to send OTP. Please try again later."
+            ),
+        }, status=502)
 
     # Save OTP metadata in session
     request.session["buyer_otp"] = otp
     request.session["buyer_otp_mobile"] = mobile
     request.session["buyer_otp_timestamp"] = current_time
     request.session["buyer_otp_attempts"] = 0
-    # Clear prior verification if number changed
-    if request.session.get("buyer_verified_mobile") != mobile:
-        request.session.pop("buyer_verified_mobile", None)
-
-    # Dispatch via SMS service
-    sms_result = sms_service.send_buyer_otp_sms(mobile, otp)
 
     return JsonResponse({
         "success": True,
+        "mobile": mobile,
         "message": sms_result["message"],
         "is_development_mode": sms_result["is_development_mode"],
         "dev_otp": sms_result.get("dev_otp"),
@@ -909,8 +1199,11 @@ def buyer_request_otp(request):
 def buyer_verify_otp(request):
     """
     AJAX endpoint to verify the OTP entered by the buyer during registration.
-    Enforces expiry (5 minutes) and attempt limits (maximum 5 attempts).
+    Enforces expiry (5 minutes), attempt limits (max 5), constant-time comparison,
+    and removes OTP metadata upon success/expiry/exhaustion to prevent reuse.
     """
+    import hmac
+
     if request.method != "POST":
         return JsonResponse({"success": False, "message": "Invalid request method."}, status=405)
 
@@ -925,7 +1218,14 @@ def buyer_verify_otp(request):
     if not saved_otp or not saved_mobile:
         return JsonResponse({
             "success": False,
+            "expired": True,
             "message": "OTP కనుగొనబడలేదు. దయచేసి ముందుగా 'Request OTP' క్లిక్ చేయండి / No active OTP found. Please request an OTP first."
+        }, status=400)
+
+    if not (len(entered_otp) == 6 and entered_otp.isdigit()):
+        return JsonResponse({
+            "success": False,
+            "message": "దయచేసి సరైన 6 అంకెల OTP నమోదు చేయండి / Please enter a valid 6-digit OTP."
         }, status=400)
 
     if entered_mobile != saved_mobile:
@@ -935,9 +1235,8 @@ def buyer_verify_otp(request):
         }, status=400)
 
     # Enforce 5-minute expiry (300 seconds)
-    if time.time() - otp_timestamp > 300:
-        request.session.pop("buyer_otp", None)
-        request.session.pop("buyer_otp_mobile", None)
+    if not otp_timestamp or (time.time() - otp_timestamp > 300):
+        _clear_buyer_otp_session(request)
         return JsonResponse({
             "success": False,
             "expired": True,
@@ -946,32 +1245,38 @@ def buyer_verify_otp(request):
 
     # Enforce max 5 attempts
     if attempts >= 5:
-        request.session.pop("buyer_otp", None)
-        request.session.pop("buyer_otp_mobile", None)
+        _clear_buyer_otp_session(request)
         return JsonResponse({
             "success": False,
             "max_attempts": True,
             "message": "గరిష్ట ప్రయత్నాలు (5) ముగిశాయి. దయచేసి కొత్త OTPని అభ్యర్థించండి / Maximum verification attempts exceeded. Please request a new OTP."
         }, status=400)
 
-    if entered_otp == saved_otp:
-        # OTP successfully verified
+    if hmac.compare_digest(entered_otp, str(saved_otp)):
+        # OTP successfully verified — immediately clear OTP to prevent reuse
         request.session["buyer_verified_mobile"] = entered_mobile
-        request.session.pop("buyer_otp", None)
-        request.session.pop("buyer_otp_attempts", None)
+        _clear_buyer_otp_session(request)
         return JsonResponse({
             "success": True,
             "message": "మొబైల్ నంబర్ విజయవంతంగా ధృవీకరించబడింది! / Mobile number verified successfully!",
             "verified_mobile": entered_mobile,
         })
-    else:
-        new_attempts = attempts + 1
-        request.session["buyer_otp_attempts"] = new_attempts
-        remaining = 5 - new_attempts
+
+    new_attempts = attempts + 1
+    remaining = 5 - new_attempts
+    if remaining <= 0:
+        _clear_buyer_otp_session(request)
         return JsonResponse({
             "success": False,
-            "message": f"తప్పు OTP. దయచేసి సరైన OTP నమోదు చేయండి (మిగిలిన అవకాశాలు: {remaining}) / Incorrect OTP. Attempts remaining: {remaining}."
+            "max_attempts": True,
+            "message": "గరిష్ట ప్రయత్నాలు (5) ముగిశాయి. దయచేసి కొత్త OTPని అభ్యర్థించండి / Maximum verification attempts exceeded. Please request a new OTP."
         }, status=400)
+
+    request.session["buyer_otp_attempts"] = new_attempts
+    return JsonResponse({
+        "success": False,
+        "message": f"తప్పు OTP. దయచేసి సరైన OTP నమోదు చేయండి (మిగిలిన అవకాశాలు: {remaining}) / Incorrect OTP. Attempts remaining: {remaining}."
+    }, status=400)
 
 
 def buyer_register(request):
@@ -981,6 +1286,16 @@ def buyer_register(request):
     """
     selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
     active_language = request.session.get("active_language", "Telugu")
+
+    def _render_reg(extra):
+        ctx = {
+            "business_type_choices": Buyer.BUSINESS_TYPE_CHOICES,
+            "selected_languages": selected_languages,
+            "active_language": active_language,
+            "verified_mobile": request.session.get("buyer_verified_mobile", ""),
+        }
+        ctx.update(extra)
+        return render(request, "farmers/buyer_register.html", ctx)
 
     if request.method == "POST":
         business_name = request.POST.get("business_name", "").strip()
@@ -999,50 +1314,35 @@ def buyer_register(request):
 
         # Validations
         if not (business_name and contact_name and mobile and password and state and district and village_or_town):
-            return render(request, "farmers/buyer_register.html", {
+            return _render_reg({
                 "error": "దయచేసి అన్ని అవసరమైన వివరాలను నమోదు చేయండి / Please fill in all required fields.",
                 "form_data": request.POST,
-                "business_type_choices": Buyer.BUSINESS_TYPE_CHOICES,
-                "selected_languages": selected_languages,
-                "active_language": active_language,
             })
 
         if not (len(mobile) == 10 and mobile.isdigit()):
-            return render(request, "farmers/buyer_register.html", {
+            return _render_reg({
                 "error": "దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి / Please enter a valid 10-digit mobile number.",
                 "form_data": request.POST,
-                "business_type_choices": Buyer.BUSINESS_TYPE_CHOICES,
-                "selected_languages": selected_languages,
-                "active_language": active_language,
             })
 
         # CRITICAL: Verify mobile number was verified with OTP
         verified_mobile = request.session.get("buyer_verified_mobile")
         if not verified_mobile or verified_mobile != mobile:
-            return render(request, "farmers/buyer_register.html", {
+            return _render_reg({
                 "error": "దయచేసి రిజిస్ట్రేషన్ పూర్తి చేయడానికి మీ మొబైల్ నంబర్‌ను OTP ద్వారా ధృవీకరించండి / Please verify your mobile number with OTP before completing registration.",
                 "form_data": request.POST,
-                "business_type_choices": Buyer.BUSINESS_TYPE_CHOICES,
-                "selected_languages": selected_languages,
-                "active_language": active_language,
             })
 
         if len(password) < 6:
-            return render(request, "farmers/buyer_register.html", {
+            return _render_reg({
                 "error": "పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి / Password must be at least 6 characters long.",
                 "form_data": request.POST,
-                "business_type_choices": Buyer.BUSINESS_TYPE_CHOICES,
-                "selected_languages": selected_languages,
-                "active_language": active_language,
             })
 
         if password != confirm_password:
-            return render(request, "farmers/buyer_register.html", {
+            return _render_reg({
                 "error": "పాస్‌వర్డ్‌లు సరిపోలడం లేదు / Passwords do not match. Please verify.",
                 "form_data": request.POST,
-                "business_type_choices": Buyer.BUSINESS_TYPE_CHOICES,
-                "selected_languages": selected_languages,
-                "active_language": active_language,
             })
 
         # Validate coordinates if provided
@@ -1054,22 +1354,16 @@ def buyer_register(request):
                 lat_val = Decimal(str(f_lat))
                 lon_val = Decimal(str(f_lon))
             else:
-                return render(request, "farmers/buyer_register.html", {
+                return _render_reg({
                     "error": "చెల్లని లొకేషన్ కోఆర్డినేట్లు. దయచేసి మ్యాప్‌లో లొకేషన్‌ను మళ్లీ పిన్ చేయండి / Invalid coordinates. Please pin location on map again.",
                     "form_data": request.POST,
-                    "business_type_choices": Buyer.BUSINESS_TYPE_CHOICES,
-                    "selected_languages": selected_languages,
-                    "active_language": active_language,
                 })
 
         if Buyer.objects.filter(mobile=mobile).exists():
-            return render(request, "farmers/buyer_register.html", {
+            return _render_reg({
                 "error": "ఈ మొబైల్ నంబర్ ఇప్పటికే కొనుగోలుదారుగా నమోదై ఉంది. దయచేసి లాగిన్ అవ్వండి. / This mobile number is already registered as a buyer. Please login.",
                 "already_registered": True,
                 "form_data": request.POST,
-                "business_type_choices": Buyer.BUSINESS_TYPE_CHOICES,
-                "selected_languages": selected_languages,
-                "active_language": active_language,
             })
 
         # Create buyer with secure hashed password
@@ -1092,12 +1386,10 @@ def buyer_register(request):
 
         # Clear OTP verification session keys
         request.session.pop("buyer_verified_mobile", None)
-        request.session.pop("buyer_otp", None)
-        request.session.pop("buyer_otp_mobile", None)
-        request.session.pop("buyer_otp_timestamp", None)
-        request.session.pop("buyer_otp_attempts", None)
+        _clear_buyer_otp_session(request)
 
         # Authenticate buyer session
+        request.session["selected_role"] = "trader"
         request.session["buyer_id"] = buyer.id
         request.session["buyer_business_name"] = buyer.business_name
         request.session["buyer_contact_name"] = buyer.contact_name
@@ -1107,19 +1399,18 @@ def buyer_register(request):
 
         return redirect("marketplace_browse")
 
-    return render(request, "farmers/buyer_register.html", {
-        "business_type_choices": Buyer.BUSINESS_TYPE_CHOICES,
-        "selected_languages": selected_languages,
-        "active_language": active_language,
+    return _render_reg({
+        "tr": get_translations(active_language),
     })
 
 
 def buyer_login(request):
     """
-    Secure password-based login for buyers.
+    Secure password-based login for buyers/traders.
     """
-    selected_languages = request.session.get("selected_languages", ["Telugu", "English"])
-    active_language = request.session.get("active_language", "Telugu")
+    active_language = _get_session_language(request)
+    selected_languages = request.session.get("selected_languages", [active_language])
+    tr = get_translations(active_language)
     next_url = request.GET.get("next") or request.POST.get("next") or ""
 
     if request.method == "POST":
@@ -1128,33 +1419,37 @@ def buyer_login(request):
 
         if not (mobile and password):
             return render(request, "farmers/buyer_login.html", {
-                "error": "మొబైల్ నంబర్ మరియు పాస్‌వర్డ్ రెండూ నమోదు చేయండి / Please enter both mobile number and password.",
+                "error": tr["trader_err_missing"],
                 "mobile": mobile,
                 "next": next_url,
                 "selected_languages": selected_languages,
                 "active_language": active_language,
+                "tr": tr,
             })
 
         buyer = Buyer.objects.filter(mobile=mobile).first()
         if not buyer or not buyer.check_password(password):
             return render(request, "farmers/buyer_login.html", {
-                "error": "తప్పు మొబైల్ నంబర్ లేదా పాస్‌వర్డ్ / Invalid mobile number or password.",
+                "error": tr["trader_err_invalid"],
                 "mobile": mobile,
                 "next": next_url,
                 "selected_languages": selected_languages,
                 "active_language": active_language,
+                "tr": tr,
             })
 
         if buyer.status != "Active":
             return render(request, "farmers/buyer_login.html", {
-                "error": "ఈ కొనుగోలుదారు ఖాతా సస్పెండ్ చేయబడింది / This buyer account is currently suspended.",
+                "error": tr["trader_err_suspended"],
                 "mobile": mobile,
                 "next": next_url,
                 "selected_languages": selected_languages,
                 "active_language": active_language,
+                "tr": tr,
             })
 
         # Successful login
+        request.session["selected_role"] = "trader"
         request.session["buyer_id"] = buyer.id
         request.session["buyer_business_name"] = buyer.business_name
         request.session["buyer_contact_name"] = buyer.contact_name
@@ -1170,6 +1465,7 @@ def buyer_login(request):
         "next": next_url,
         "selected_languages": selected_languages,
         "active_language": active_language,
+        "tr": tr,
     })
 
 

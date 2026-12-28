@@ -5,15 +5,23 @@ urlpatterns = [
     # Farmer Auth & Portal
     path("", views.select_language, name="select_language"),
     path("select-language/", views.select_language, name="select_language_explicit"),
+    path("select-role/", views.select_role, name="select_role"),
     path("options/", views.auth_options, name="auth_options"),
     path("register/", views.register_farmer, name="register_farmer"),
     path("login/", views.login_farmer, name="login_farmer"),
     path("verify-otp/", views.verify_otp, name="verify_otp"),
     path("resend-otp/", views.resend_otp, name="resend_otp"),
     path("logout/", views.logout_farmer, name="logout_farmer"),
+    path("dashboard/", views.farmer_dashboard, name="farmer_dashboard"),
+    path("dashboard/weather-alerts/", views.farmer_weather_alerts, name="farmer_weather_alerts"),
+    path("dashboard/rental-service/", views.farmer_rental_service, name="farmer_rental_service"),
     path("profile/", views.farmer_profile, name="farmer_profile"),
     path("success/", views.registration_success, name="registration_success"),
     path("schemes/", views.schemes_list, name="schemes_list"),
+
+    # Renter Navigation Placeholder (Future Development)
+    path("renter/register/", views.renter_auth_placeholder, {"mode": "register"}, name="renter_register"),
+    path("renter/login/", views.renter_auth_placeholder, {"mode": "login"}, name="renter_login"),
 
     # Location & Geocoding APIs (Instamart Map Support)
     path("api/reverse-geocode/", views.api_reverse_geocode, name="api_reverse_geocode"),

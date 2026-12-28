@@ -11,8 +11,8 @@ from .models import (
 
 @admin.register(Farmer)
 class FarmerAdmin(admin.ModelAdmin):
-    list_display = ("name", "mobile", "state", "district", "village")
-    search_fields = ("name", "mobile", "district", "village")
+    list_display = ("name", "mobile", "state", "district", "town", "village", "total_land_acres")
+    search_fields = ("name", "mobile", "district", "town", "village")
 
 
 @admin.register(Scheme)
