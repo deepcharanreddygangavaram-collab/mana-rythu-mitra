@@ -2831,7 +2831,20 @@ def farmer_my_responses(request):
         "selected_languages": selected_languages,
         "active_language": active_language,
     })
+from django.db import connection
+from django.http import JsonResponse
+from django.conf import settings
 
+def database_check(request):
+    token = request.GET.get("token")
+
+    if token != settings.SECRET_KEY:
+        return JsonResponse({"error": "Not authorized"}, status=403)
+
+    return JsonResponse({
+        "database": connection.vendor,
+        "connected": connection.ensure_connection() is None
+    })
 
 
 
