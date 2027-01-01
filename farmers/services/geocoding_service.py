@@ -1,214 +1,359 @@
+
 """
-Geocoding and Location Utilities for Rythu Mitra.
-Uses OpenStreetMap Nominatim with standard urllib (no external dependencies)
-and Haversine distance calculation for nearby farmer-buyer discovery.
+Geocoding and Location Utilities for Mana Rythu Mitra.
+
+Uses:
+- Google Geocoding API v4 for reverse geocoding.
+- Google Places API (New) for searching known places.
+- Haversine calculation for nearby farmer-buyer discovery.
 """
 
 import json
 import math
+import logging
+import os
 import urllib.request
 import urllib.parse
-from decimal import Decimal, InvalidOperation
+import urllib.error
 
-USER_AGENT = "RythuMitra-AgriPlatform/1.0 (Location Services for Farmers and Buyers)"
+from decimal import InvalidOperation
+
+logger = logging.getLogger(__name__)
+
+GOOGLE_GEOCODING_URL = "https://geocode.googleapis.com/v4/geocode/location"
+GOOGLE_PLACES_URL = "https://places.googleapis.com/v1/places:searchText"
 
 
 def validate_coordinates(lat, lon):
     """
-    Validates latitude and longitude values.
+    Validates latitude and longitude.
     Returns (is_valid, float_lat, float_lon).
     """
     if lat is None or lon is None:
         return False, None, None
+
     try:
         f_lat = float(lat)
         f_lon = float(lon)
-        if -90.0 <= f_lat <= 90.0 and -180.0 <= f_lon <= 180.0:
+
+        if (
+            math.isfinite(f_lat)
+            and math.isfinite(f_lon)
+            and -90.0 <= f_lat <= 90.0
+            and -180.0 <= f_lon <= 180.0
+        ):
             return True, f_lat, f_lon
+
     except (ValueError, TypeError, InvalidOperation):
         pass
+
     return False, None, None
+
+
+def _get_api_key():
+    """Reads the Google Maps API key from the server environment."""
+    return os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
+
+
+def _get_component(components, component_types):
+    """Finds an address component by its Google address types."""
+
+    for component in components:
+        types = component.get("types", [])
+
+        for component_type in component_types:
+            if component_type in types:
+                return (
+                    component.get("longText")
+                    or component.get("shortText")
+                    or ""
+                )
+
+    return ""
+
+
+def _parse_google_address(result, lat=None, lon=None):
+    """
+    Converts Google's address response into the structure
+    already used by the Mana Rythu Mitra registration form.
+    """
+
+    components = result.get("addressComponents", [])
+
+    state = _get_component(
+        components,
+        ["administrative_area_level_1"]
+    )
+
+    district = _get_component(
+    components,
+    [
+        "administrative_area_level_3",
+        "administrative_area_level_2",
+    ]
+)
+    village = _get_component(
+        components,
+        [
+            "locality",
+            "postal_town",
+            "sublocality_level_1",
+            "administrative_area_level_3",
+            "administrative_area_level_4",
+            "neighborhood",
+        ]
+    )
+
+    pincode = _get_component(
+        components,
+        ["postal_code"]
+    )
+
+    # Use a readable address if Google provides one.
+    address = result.get("formattedAddress", "")
+
+    display_name = address or result.get("displayName", {}).get("text", "")
+
+    location = result.get("location", {})
+
+    latitude = lat
+    longitude = lon
+
+    if latitude is None:
+        latitude = location.get("latitude")
+
+    if longitude is None:
+        longitude = location.get("longitude")
+
+    return {
+        "success": True,
+        "latitude": latitude,
+        "longitude": longitude,
+        "state": state,
+        "district": district,
+        "village": village,
+        "pincode": pincode,
+        "address": address,
+        "display_name": display_name,
+    }
 
 
 def reverse_geocode(lat, lon):
     """
-    Performs reverse geocoding for a latitude/longitude pair.
-    Returns a structured dictionary with state, district, village/town, pincode, and address.
+    Converts GPS coordinates or manually selected map-pin
+    coordinates into a readable address using Google Geocoding API v4.
     """
+
     is_valid, f_lat, f_lon = validate_coordinates(lat, lon)
+
     if not is_valid:
-        return {"success": False, "error": "Invalid coordinates provided."}
-
-    url = (
-        f"https://nominatim.openstreetmap.org/reverse"
-        f"?format=json&lat={f_lat}&lon={f_lon}&addressdetails=1&zoom=18"
-    )
-
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept-Language": "en,te",
-        }
-    )
-
-    try:
-        with urllib.request.urlopen(req, timeout=4.5) as response:
-            if response.status == 200:
-                data = json.loads(response.read().decode("utf-8"))
-                addr = data.get("address", {})
-
-                # Extract state
-                state = addr.get("state") or addr.get("region") or ""
-
-                # Extract district
-                district = (
-                    addr.get("state_district")
-                    or addr.get("county")
-                    or addr.get("district")
-                    or addr.get("city")
-                    or ""
-                )
-
-                # Extract village/town
-                village = (
-                    addr.get("village")
-                    or addr.get("town")
-                    or addr.get("suburb")
-                    or addr.get("neighbourhood")
-                    or addr.get("hamlet")
-                    or addr.get("city_district")
-                    or addr.get("city")
-                    or ""
-                )
-
-                # Extract PIN code
-                pincode = addr.get("postcode", "").strip()
-
-                # Build readable street/area address
-                address_parts = []
-                for key in ["road", "neighbourhood", "suburb", "amenity", "commercial", "industrial"]:
-                    val = addr.get(key)
-                    if val and val not in address_parts:
-                        address_parts.append(val)
-
-                detailed_address = ", ".join(address_parts) if address_parts else data.get("display_name", "")
-
-                return {
-                    "success": True,
-                    "latitude": f_lat,
-                    "longitude": f_lon,
-                    "state": state,
-                    "district": district,
-                    "village": village,
-                    "pincode": pincode,
-                    "address": detailed_address,
-                    "display_name": data.get("display_name", ""),
-                }
-    except Exception as e:
-        # Graceful fallback on network timeout or service issues
         return {
             "success": False,
-            "error": f"Reverse geocoding unavailable: {str(e)}",
-            "latitude": f_lat,
-            "longitude": f_lon,
+            "error": "Invalid coordinates provided."
         }
 
-    return {"success": False, "error": "Unable to fetch location details."}
+    api_key = _get_api_key()
+
+    if not api_key:
+        logger.error("GOOGLE_MAPS_API_KEY is not configured.")
+        return {
+            "success": False,
+            "error": "Location service is not configured."
+        }
+
+    try:
+        url = (
+            f"{GOOGLE_GEOCODING_URL}/"
+            f"{f_lat},{f_lon}?"
+            f"{urllib.parse.urlencode({'key': api_key, 'languageCode': 'en'})}"
+        )
+
+        req = urllib.request.Request(
+            url,
+            headers={"Accept": "application/json"},
+            method="GET"
+        )
+
+        with urllib.request.urlopen(req, timeout=10) as response:
+            data = json.loads(response.read().decode("utf-8"))
+
+        results = data.get("results", [])
+
+        if not results:
+            return {
+                "success": False,
+                "error": "No address found for these coordinates.",
+                "latitude": f_lat,
+                "longitude": f_lon,
+            }
+
+        # Prefer an Indian address if Google returns one.
+        result = results[0]
+
+        for candidate in results:
+            country = _get_component(
+                candidate.get("addressComponents", []),
+                ["country"]
+            )
+
+            if country.lower() in ("india", "भारत"):
+                result = candidate
+                break
+
+        return _parse_google_address(result, f_lat, f_lon)
+
+    except urllib.error.HTTPError as e:
+        logger.error("Google reverse geocoding HTTP error: %s", e.code)
+
+    except Exception:
+        logger.exception("Google reverse geocoding failed.")
+
+    return {
+        "success": False,
+        "error": "Unable to fetch location details. Please try again.",
+        "latitude": f_lat,
+        "longitude": f_lon,
+    }
 
 
 def search_places(query):
     """
-    Searches places, mandis, villages, or landmarks in India based on query string.
-    Returns a list of location suggestion dicts.
+    Searches Google Places for villages, towns, markets,
+    mandis and landmarks in India.
+
+    Returns the same results structure expected by the frontend.
     """
+
     q = (query or "").strip()
+
     if not q or len(q) < 2:
         return {"success": True, "results": []}
 
-    encoded_query = urllib.parse.quote(q)
-    url = (
-        f"https://nominatim.openstreetmap.org/search"
-        f"?q={encoded_query}&format=json&countrycodes=in&addressdetails=1&limit=6"
-    )
+    api_key = _get_api_key()
 
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept-Language": "en,te",
+    if not api_key:
+        logger.error("GOOGLE_MAPS_API_KEY is not configured.")
+        return {
+            "success": False,
+            "error": "Location service is not configured.",
+            "results": [],
         }
-    )
 
     try:
-        with urllib.request.urlopen(req, timeout=4.5) as response:
-            if response.status == 200:
-                raw_results = json.loads(response.read().decode("utf-8"))
-                parsed = []
-                for item in raw_results:
-                    addr = item.get("address", {})
-                    lat = float(item.get("lat"))
-                    lon = float(item.get("lon"))
+        payload = {
+            "textQuery": q + ", India",
+            "languageCode": "en",
+            "regionCode": "IN",
+            "pageSize": 6,
+        }
 
-                    state = addr.get("state") or addr.get("region") or ""
-                    district = (
-                        addr.get("state_district")
-                        or addr.get("county")
-                        or addr.get("district")
-                        or addr.get("city")
-                        or ""
-                    )
-                    village = (
-                        addr.get("village")
-                        or addr.get("town")
-                        or addr.get("suburb")
-                        or addr.get("city")
-                        or addr.get("hamlet")
-                        or item.get("name")
-                        or ""
-                    )
-                    pincode = addr.get("postcode", "").strip()
+        body = json.dumps(payload).encode("utf-8")
 
-                    parsed.append({
-                        "display_name": item.get("display_name", ""),
-                        "name": item.get("name", ""),
-                        "latitude": lat,
-                        "longitude": lon,
-                        "state": state,
-                        "district": district,
-                        "village": village,
-                        "pincode": pincode,
-                    })
+        req = urllib.request.Request(
+            GOOGLE_PLACES_URL,
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-Goog-Api-Key": api_key,
+                "X-Goog-FieldMask": (
+                    "places.id,"
+                    "places.displayName,"
+                    "places.formattedAddress,"
+                    "places.location,"
+                    "places.addressComponents"
+                ),
+            },
+            method="POST"
+        )
 
-                return {"success": True, "results": parsed}
-    except Exception as e:
-        return {"success": False, "error": str(e), "results": []}
+        with urllib.request.urlopen(req, timeout=10) as response:
+            data = json.loads(response.read().decode("utf-8"))
 
-    return {"success": True, "results": []}
+        parsed = []
+
+        for item in data.get("places", []):
+            location = item.get("location", {})
+
+            lat = location.get("latitude")
+            lon = location.get("longitude")
+
+            valid, f_lat, f_lon = validate_coordinates(lat, lon)
+
+            if not valid:
+                continue
+
+            address_data = _parse_google_address(
+                item,
+                f_lat,
+                f_lon
+            )
+
+            name = item.get("displayName", {}).get("text", "")
+
+            parsed.append({
+                "display_name": item.get(
+                    "formattedAddress",
+                    name
+                ),
+                "name": name,
+                "latitude": f_lat,
+                "longitude": f_lon,
+                "state": address_data["state"],
+                "district": address_data["district"],
+                "village": address_data["village"] or name,
+                "pincode": address_data["pincode"],
+                "place_id": item.get("id", ""),
+            })
+
+        return {
+            "success": True,
+            "results": parsed
+        }
+
+    except urllib.error.HTTPError as e:
+        logger.error("Google Places HTTP error: %s", e.code)
+
+    except Exception:
+        logger.exception("Google Places search failed.")
+
+    return {
+        "success": False,
+        "error": "Place search is temporarily unavailable.",
+        "results": [],
+    }
 
 
 def haversine_distance(lat1, lon1, lat2, lon2):
     """
-    Computes geographical distance in kilometers between two points (lat1, lon1) and (lat2, lon2).
-    Returns distance in km rounded to 1 decimal place, or None if inputs are invalid.
+    Calculates geographical distance in kilometers
+    between two coordinates.
     """
+
     v1, f_lat1, f_lon1 = validate_coordinates(lat1, lon1)
     v2, f_lat2, f_lon2 = validate_coordinates(lat2, lon2)
+
     if not (v1 and v2):
         return None
 
-    # Earth radius in kilometers
     r = 6371.0
 
     phi1 = math.radians(f_lat1)
     phi2 = math.radians(f_lat2)
+
     delta_phi = math.radians(f_lat2 - f_lat1)
     delta_lambda = math.radians(f_lon2 - f_lon1)
 
     a = (
         math.sin(delta_phi / 2.0) ** 2
-        + math.cos(phi1) * math.cos(phi2) * (math.sin(delta_lambda / 2.0) ** 2)
+        + math.cos(phi1)
+        * math.cos(phi2)
+        * (math.sin(delta_lambda / 2.0) ** 2)
     )
-    c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
-    distance = r * c
-    return round(distance, 1)
+
+    c = 2.0 * math.atan2(
+        math.sqrt(a),
+        math.sqrt(1.0 - a)
+    )
+
+    return round(r * c, 1)
