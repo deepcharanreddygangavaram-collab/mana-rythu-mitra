@@ -142,6 +142,32 @@ class RenterAuthAndAdminTests(TestCase):
         self.assertEqual(r1.approval_status, "approved")
         self.assertEqual(r2.approval_status, "rejected")
 
+    @override_settings(DEBUG=True)
+    def test_renter_dev_mode_displays_otp_on_page_and_verifies(self):
+        import io
+        from contextlib import redirect_stdout
+
+        renter = Renter.objects.create(
+            name="Dev Renter",
+            mobile="9000000099",
+            state="Andhra Pradesh",
+            district="Guntur",
+            village="Tenali",
+        )
+        client = Client()
+        with patch("farmers.services.otp_service.generate_otp_code", return_value="424242"):
+            with redirect_stdout(io.StringIO()):
+                r1 = client.post(reverse("renter_login"), {"mobile": renter.mobile})
+        self.assertRedirects(r1, reverse("renter_verify_otp"))
+        page = client.get(reverse("renter_verify_otp"))
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("424242", page.content.decode("utf-8"))
+        self.assertIn("demo-otp-banner", page.content.decode("utf-8"))
+
+        ok = client.post(reverse("renter_verify_otp"), {"otp": "424242"})
+        self.assertRedirects(ok, reverse("renter_dashboard"))
+        self.assertIsNone(client.session.get("renter_otp_dev_preview"))
+
 
 class ImageValidationTests(TestCase):
     def test_accepts_valid_jpeg_png_webp_and_rewrites_filename(self):

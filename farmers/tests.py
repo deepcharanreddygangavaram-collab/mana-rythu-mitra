@@ -495,3 +495,59 @@ class ProductionOTPLeakPreventionTests(TestCase):
         self.assertEqual(resp.status_code, 400)
         self.assertIn("not a valid or readable image", resp.content.decode("utf-8"))
 
+    @override_settings(DEBUG=True)
+    def test_dev_mode_displays_otp_on_page_for_farmer_and_buyer(self):
+        # 1. Farmer login shows OTP on /verify-otp/ and authenticates
+        client = Client()
+        with patch("farmers.services.otp_service.generate_otp_code", return_value="314159"):
+            with redirect_stdout(io.StringIO()):
+                r1 = client.post(reverse("login_farmer"), {
+                    "mobile": self.farmer.mobile,
+                    "active_language": "English",
+                })
+        self.assertRedirects(r1, reverse("verify_otp"))
+        page = client.get(reverse("verify_otp"))
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("314159", page.content.decode("utf-8"))
+        self.assertIn("demo-otp-banner", page.content.decode("utf-8"))
+
+        # Wrong OTP retains remaining attempts and still shows valid dev OTP
+        wrong = client.post(reverse("verify_otp"), {"otp": "000000"})
+        self.assertEqual(wrong.status_code, 400)
+        self.assertIn("314159", wrong.content.decode("utf-8"))
+
+        # Correct OTP authenticates and clears dev preview
+        ok = client.post(reverse("verify_otp"), {"otp": "314159"})
+        self.assertRedirects(ok, reverse("farmer_dashboard"))
+        self.assertIsNone(client.session.get("otp_dev_preview"))
+
+        # 2. Farmer registration shows OTP on /verify-otp/
+        reg = Client()
+        with patch("farmers.services.otp_service.generate_otp_code", return_value="271828"):
+            with redirect_stdout(io.StringIO()):
+                rr = reg.post(reverse("register_farmer"), {
+                    "name": "Dev Reg Farmer",
+                    "mobile": "9444444499",
+                    "state": "Andhra Pradesh",
+                    "district": "Guntur",
+                    "village": "Tenali",
+                    "active_language": "Telugu",
+                })
+        self.assertRedirects(rr, reverse("verify_otp"))
+        self.assertIn("271828", reg.get(reverse("verify_otp")).content.decode("utf-8"))
+
+        # 3. Buyer OTP request returns dev_otp for same-page display and verifies
+        b = Client()
+        with patch("farmers.services.otp_service.generate_otp_code", return_value="161803"):
+            with redirect_stdout(io.StringIO()):
+                br = b.post(reverse("buyer_request_otp"), {"mobile": "9333333399"})
+        self.assertEqual(br.status_code, 200)
+        bdata = br.json()
+        self.assertTrue(bdata["success"])
+        self.assertTrue(bdata["is_development_mode"])
+        self.assertEqual(bdata["dev_otp"], "161803")
+
+        bv = b.post(reverse("buyer_verify_otp"), {"mobile": "9333333399", "otp": "161803"})
+        self.assertEqual(bv.status_code, 200)
+        self.assertTrue(bv.json()["success"])
+
