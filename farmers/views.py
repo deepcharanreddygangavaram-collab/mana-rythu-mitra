@@ -2831,27 +2831,4 @@ def farmer_my_responses(request):
         "selected_languages": selected_languages,
         "active_language": active_language,
     })
-from django.db import connection
-from django.http import JsonResponse
-from django.views.decorators.http import require_GET
-from django.contrib.admin.views.decorators import staff_member_required
-
-
-@staff_member_required
-@require_GET
-def database_check(request):
-    try:
-        connection.ensure_connection()
-
-        return JsonResponse({
-            "database": connection.vendor,
-            "connected": connection.is_usable()
-        })
-
-    except Exception:
-        return JsonResponse({
-            "connected": False,
-            "message": "Database connection failed"
-        }, status=503)
-
 

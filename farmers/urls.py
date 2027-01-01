@@ -75,8 +75,7 @@ urlpatterns = [
     path("marketplace/farmer/requirement/<int:requirement_id>/", views.farmer_requirement_detail, name="farmer_requirement_detail"),
     path("marketplace/farmer/requirement/<int:requirement_id>/respond/", views.farmer_submit_response, name="farmer_submit_response"),
     path("marketplace/farmer/response/<int:response_id>/withdraw/", views.farmer_withdraw_response, name="farmer_withdraw_response"),
-    path("marketplace/farmer/my-responses/", views.farmer_my_responses, name="farmer_my_responses"),
-    path("database-check/", views.database_check, name="database_check"),
+    path("marketplace/farmer/my-responses/", views.farmer_my_responses, name="farmer_my_responses")
     ]
 
 
