@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -139,7 +140,8 @@
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
-        input:focus, select:focus {
+        input:focus,
+        select:focus {
             border-color: #24733b;
             box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.14);
         }
@@ -326,6 +328,7 @@
                 grid-template-columns: 1fr;
                 gap: 0;
             }
+
             .card {
                 padding: 24px 18px;
             }
@@ -379,6 +382,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="card">
         <div class="brand-header">
@@ -395,14 +399,14 @@
         </div>
 
         {% if error %}
-            <div class="error-banner">
-                <p>⚠️ {{ error }}</p>
-                {% if already_registered %}
-                    <a href="{% url 'login_farmer' %}?mobile={{ form_mobile|urlencode }}" class="btn-quick-login">
-                        {{ tr.reg_login_now_btn }}
-                    </a>
-                {% endif %}
-            </div>
+        <div class="error-banner">
+            <p>⚠️ {{ error }}</p>
+            {% if already_registered %}
+            <a href="{% url 'login_farmer' %}?mobile={{ form_mobile|urlencode }}" class="btn-quick-login">
+                {{ tr.reg_login_now_btn }}
+            </a>
+            {% endif %}
+        </div>
         {% endif %}
 
         <form method="POST" id="farmer-reg-form">
@@ -413,19 +417,15 @@
 
             <div class="form-group">
                 <label for="name">{{ tr.reg_lbl_name }} *</label>
-                <input id="name" type="text" name="name"
-                       placeholder="{{ tr.reg_ph_name }}"
-                       value="{{ form_name|default:'' }}"
-                       maxlength="100" required>
+                <input id="name" type="text" name="name" placeholder="{{ tr.reg_ph_name }}"
+                    value="{{ form_name|default:'' }}" maxlength="100" required>
             </div>
 
             <div class="form-group">
                 <label for="mobile">{{ tr.reg_lbl_mobile }} *</label>
-                <input id="mobile" type="tel" name="mobile"
-                       placeholder="{{ tr.reg_ph_mobile }}"
-                       value="{{ form_mobile|default:'' }}"
-                       pattern="[0-9]{10}" maxlength="10"
-                       inputmode="numeric" required>
+                <input id="mobile" type="tel" name="mobile" placeholder="{{ tr.reg_ph_mobile }}"
+                    value="{{ form_mobile|default:'' }}" pattern="[0-9]{10}" maxlength="10" inputmode="numeric"
+                    required>
             </div>
 
             <!-- Location Section: Method 1 (Permission-based Auto-detect + Map) & Method 2 (Manual editable fields below) -->
@@ -442,9 +442,8 @@
                 <div class="loc-feedback" id="loc-feedback" role="status" aria-live="polite"></div>
 
                 <div class="search-wrapper">
-                    <input type="text" class="search-input" id="map-search-input"
-                           placeholder="{{ tr.reg_search_ph }}"
-                           oninput="handlePlaceSearch(this.value)">
+                    <input type="text" class="search-input" id="map-search-input" placeholder="{{ tr.reg_search_ph }}"
+                        oninput="handlePlaceSearch(this.value)">
                     <span class="search-icon">🔍</span>
                     <div class="search-results-dropdown" id="search-dropdown"></div>
                 </div>
@@ -454,7 +453,8 @@
                 <div class="map-meta-row">
                     <span>💡 {{ tr.reg_drag_hint }}</span>
                     <span class="map-status-pill" id="map-status-text">
-                        {% if form_latitude and form_longitude %}{{ form_latitude }}, {{ form_longitude }}{% else %}{{ tr.reg_pin_ready }}{% endif %}
+                        {% if form_latitude and form_longitude %}{{ form_latitude }}, {{ form_longitude }}{% else %}{{
+                        tr.reg_pin_ready }}{% endif %}
                     </span>
                 </div>
 
@@ -465,24 +465,21 @@
                 <!-- Always manually editable location fields -->
                 <div class="form-group">
                     <label for="village">{{ tr.reg_lbl_village }} *</label>
-                    <input id="village" type="text" name="village"
-                           value="{{ form_village|default:'' }}"
-                           maxlength="100" placeholder="{{ tr.reg_ph_village }}" required>
+                    <input id="village" type="text" name="village" value="{{ form_village|default:'' }}" maxlength="100"
+                        placeholder="{{ tr.reg_ph_village }}" required>
                 </div>
 
                 <div class="grid-two">
                     <div class="form-group">
                         <label for="town">{{ tr.reg_lbl_town }}</label>
-                        <input id="town" type="text" name="town"
-                               value="{{ form_town|default:'' }}"
-                               maxlength="100" placeholder="{{ tr.reg_ph_town }}">
+                        <input id="town" type="text" name="town" value="{{ form_town|default:'' }}" maxlength="100"
+                            placeholder="{{ tr.reg_ph_town }}">
                     </div>
 
                     <div class="form-group">
                         <label for="district">{{ tr.reg_lbl_district }} *</label>
-                        <input id="district" type="text" name="district"
-                               value="{{ form_district|default:'' }}"
-                               maxlength="100" placeholder="{{ tr.reg_ph_district }}" required>
+                        <input id="district" type="text" name="district" value="{{ form_district|default:'' }}"
+                            maxlength="100" placeholder="{{ tr.reg_ph_district }}" required>
                     </div>
                 </div>
 
@@ -491,40 +488,41 @@
                         <label for="state">{{ tr.reg_lbl_state }} *</label>
                         <select id="state" name="state" required>
                             <option value="">{{ tr.reg_opt_state_default }}</option>
-                            <option value="Andhra Pradesh" {% if form_state == 'Andhra Pradesh' or not form_state %}selected{% endif %}>Andhra Pradesh</option>
-                            <option value="Telangana" {% if form_state == 'Telangana' %}selected{% endif %}>Telangana</option>
-                            <option value="Karnataka" {% if form_state == 'Karnataka' %}selected{% endif %}>Karnataka</option>
-                            <option value="Tamil Nadu" {% if form_state == 'Tamil Nadu' %}selected{% endif %}>Tamil Nadu</option>
-                            <option value="Kerala" {% if form_state == 'Kerala' %}selected{% endif %}>Kerala</option>
-                            <option value="Maharashtra" {% if form_state == 'Maharashtra' %}selected{% endif %}>Maharashtra</option>
-                            <option value="Gujarat" {% if form_state == 'Gujarat' %}selected{% endif %}>Gujarat</option>
-                            <option value="Odisha" {% if form_state == 'Odisha' %}selected{% endif %}>Odisha</option>
-                            <option value="Other" {% if form_state == 'Other' %}selected{% endif %}>Other</option>
+                            <option value="Andhra Pradesh" {% if form_state=='Andhra Pradesh' or not form_state
+                                %}selected{% endif %}>Andhra Pradesh</option>
+                            <option value="Telangana" {% if form_state=='Telangana' %}selected{% endif %}>Telangana
+                            </option>
+                            <option value="Karnataka" {% if form_state=='Karnataka' %}selected{% endif %}>Karnataka
+                            </option>
+                            <option value="Tamil Nadu" {% if form_state=='Tamil Nadu' %}selected{% endif %}>Tamil Nadu
+                            </option>
+                            <option value="Kerala" {% if form_state=='Kerala' %}selected{% endif %}>Kerala</option>
+                            <option value="Maharashtra" {% if form_state=='Maharashtra' %}selected{% endif %}>
+                                Maharashtra</option>
+                            <option value="Gujarat" {% if form_state=='Gujarat' %}selected{% endif %}>Gujarat</option>
+                            <option value="Odisha" {% if form_state=='Odisha' %}selected{% endif %}>Odisha</option>
+                            <option value="Other" {% if form_state=='Other' %}selected{% endif %}>Other</option>
                         </select>
                     </div>
 
                     <div class="form-group">
                         <label for="pincode">{{ tr.reg_lbl_pincode }}</label>
-                        <input id="pincode" type="text" name="pincode"
-                               value="{{ form_pincode|default:'' }}"
-                               maxlength="10" placeholder="{{ tr.reg_ph_pincode }}">
+                        <input id="pincode" type="text" name="pincode" value="{{ form_pincode|default:'' }}"
+                            maxlength="10" placeholder="{{ tr.reg_ph_pincode }}">
                     </div>
                 </div>
             </div>
 
             <div class="form-group">
                 <label for="total_land_acres">{{ tr.reg_lbl_land }}</label>
-                <input id="total_land_acres" type="number" name="total_land_acres"
-                       step="0.01" min="0.01" max="99999.99"
-                       value="{{ form_total_land_acres|default:'' }}"
-                       placeholder="{{ tr.reg_ph_land }}">
+                <input id="total_land_acres" type="number" name="total_land_acres" step="0.01" min="0.01" max="99999.99"
+                    value="{{ form_total_land_acres|default:'' }}" placeholder="{{ tr.reg_ph_land }}">
             </div>
 
             <div class="form-group">
                 <label for="address">{{ tr.reg_lbl_address }}</label>
-                <input id="address" type="text" name="address"
-                       value="{{ form_address|default:'' }}"
-                       placeholder="{{ tr.reg_ph_address }}">
+                <input id="address" type="text" name="address" value="{{ form_address|default:'' }}"
+                    placeholder="{{ tr.reg_ph_address }}">
             </div>
 
             <button type="submit" class="btn-register">{{ tr.reg_btn_submit }}</button>
@@ -594,11 +592,18 @@
                     }
                 }
             }
-            if (loc.district) document.getElementById('district').value = loc.district;
-            if (loc.village) document.getElementById('village').value = loc.village;
-            if (loc.town) document.getElementById('town').value = loc.town;
-            if (!loc.town && loc.village && document.getElementById('town').value === '') {
-                // Leave town blank for manual entry unless detected distinctly
+            if (loc.district) {
+                document.getElementById('district').value = loc.district;
+            }
+
+            if (loc.village) {
+                document.getElementById('village').value = loc.village;
+            }
+
+            if (loc.town) {
+                document.getElementById('town').value = loc.town;
+            } else if (loc.district && !document.getElementById('town').value.trim()) {
+                document.getElementById('town').value = loc.district;
             }
             if (loc.pincode) document.getElementById('pincode').value = loc.pincode;
             if (loc.address && !document.getElementById('address').value) {
@@ -724,4 +729,5 @@
         });
     </script>
 </body>
+
 </html>
