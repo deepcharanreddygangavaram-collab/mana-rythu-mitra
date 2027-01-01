@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'farmers',
+    'rentals',
 ]
 
 MIDDLEWARE = [
@@ -83,10 +84,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+_DATABASE_URL = os.getenv("DATABASE_URL", "")
+_USE_DB_SSL = (not DEBUG) and _DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
 DATABASES = {
     'default': dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600
+        conn_max_age=600,
+        ssl_require=_USE_DB_SSL,
     )
 }
 
@@ -141,6 +146,24 @@ STORAGES = {
 # Media files (Uploaded by users)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+# OTP Security Settings (defaults; override via environment variables if needed)
+OTP_EXPIRY_SECONDS = int(os.getenv("OTP_EXPIRY_SECONDS", "300"))
+OTP_RESEND_COOLDOWN_SECONDS = int(os.getenv("OTP_RESEND_COOLDOWN_SECONDS", "60"))
+OTP_MAX_RESENDS_PER_WINDOW = int(os.getenv("OTP_MAX_RESENDS_PER_WINDOW", "5"))
+OTP_MAX_GLOBAL_PER_WINDOW = int(os.getenv("OTP_MAX_GLOBAL_PER_WINDOW", "10"))
+OTP_MAX_PER_IP_PER_WINDOW = int(os.getenv("OTP_MAX_PER_IP_PER_WINDOW", "20"))
+OTP_RATE_WINDOW_SECONDS = int(os.getenv("OTP_RATE_WINDOW_SECONDS", "900"))
+OTP_MAX_ATTEMPTS = int(os.getenv("OTP_MAX_ATTEMPTS", "5"))
+
+# Baseline cookie & browser security headers (safe for both dev and prod)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+
 # Production security settings
 
 if not DEBUG:
@@ -148,11 +171,50 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = 3600
+    SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = os.getenv("SECURE_HSTS_INCLUDE_SUBDOMAINS", "False").lower() == "true"
+    SECURE_HSTS_PRELOAD = os.getenv("SECURE_HSTS_PRELOAD", "False").lower() == "true"
 
-    CSRF_TRUSTED_ORIGINS = [
-        f"https://{os.getenv('RENDER_EXTERNAL_HOSTNAME')}"
-    ]
+    _render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+    CSRF_TRUSTED_ORIGINS = [f"https://{_render_host}"] if _render_host else []
+
+# Privacy-safe structured logging (stdout/stderr for Render; never logs OTPs or secrets)
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "[%(asctime)s] %(levelname)s %(name)s: %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO" if not DEBUG else "WARNING",
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "farmers": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "rentals": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
 
 
 # Email

@@ -200,7 +200,27 @@
             font-size: 0.86rem;
         }
 
+        .notice-banner {
+            background: #ecfdf5;
+            border: 1px solid #86efac;
+            color: #166534;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        .resend-form {
+            display: inline;
+        }
+
         .resend-link {
+            background: none;
+            border: none;
+            padding: 0;
+            font: inherit;
+            cursor: pointer;
             color: #24733b;
             font-weight: 700;
             text-decoration: underline;
@@ -250,6 +270,12 @@
             </div>
         {% endif %}
 
+        {% if notice %}
+            <div class="notice-banner">
+                <span>{{ notice }}</span>
+            </div>
+        {% endif %}
+
         {% if error %}
             <div class="error-banner">
                 <span>⚠️ {{ error }}</span>
@@ -269,7 +295,10 @@
         </form>
 
         <div class="actions-row">
-            <a href="{% url 'resend_otp' %}" class="resend-link">🔄 {{ tr.otp_resend }}</a>
+            <form method="POST" action="{% url 'resend_otp' %}" class="resend-form">
+                {% csrf_token %}
+                <button type="submit" class="resend-link">🔄 {{ tr.otp_resend }}</button>
+            </form>
             {% if otp_action == 'login' %}
                 <a href="{% url 'login_farmer' %}" class="change-num-link">{{ tr.otp_change_num }}</a>
             {% else %}

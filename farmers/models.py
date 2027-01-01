@@ -492,4 +492,46 @@ class FarmerSupplyResponse(models.Model):
         return f"Response #{self.id}: {self.farmer.name} for Requirement #{self.requirement_id} ({self.quantity} {self.requirement.quantity_unit} @ ₹{self.offered_price_per_unit}) [{self.status}]"
 
 
+class OTPRecord(models.Model):
+    PURPOSE_CHOICES = [
+        ("farmer_login", "Farmer Login"),
+        ("farmer_register", "Farmer Registration"),
+        ("buyer_register", "Buyer Registration"),
+        ("renter_login", "Renter Login"),
+        ("renter_register", "Renter Registration"),
+    ]
+    DELIVERY_STATUS_CHOICES = [
+        ("sent", "Sent"),
+        ("dev", "Development Mode"),
+        ("failed", "Failed"),
+    ]
+
+    mobile = models.CharField(max_length=10, db_index=True)
+    purpose = models.CharField(max_length=30, choices=PURPOSE_CHOICES, db_index=True)
+    otp_hash = models.CharField(max_length=128)
+    salt = models.CharField(max_length=32)
+    expires_at = models.DateTimeField(db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=5)
+    is_used = models.BooleanField(default=False)
+    is_invalidated = models.BooleanField(default=False)
+    delivery_status = models.CharField(
+        max_length=20,
+        choices=DELIVERY_STATUS_CHOICES,
+        default="failed",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["mobile", "purpose", "-created_at"], name="otp_mobile_purpose_idx"),
+        ]
+
+    def __str__(self):
+        masked = f"******{self.mobile[-4:]}" if len(self.mobile) >= 4 else "****"
+        return f"OTP #{self.id} ({self.purpose}) {masked} [{self.delivery_status}]"
+
+
+
 

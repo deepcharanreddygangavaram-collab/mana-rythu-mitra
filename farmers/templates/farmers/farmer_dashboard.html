@@ -317,14 +317,11 @@
                     <span class="service-arrow">&rarr;</span>
                 </a>
 
-                <!-- 5. Rental Service (Placeholder for future development) -->
+                <!-- 5. Rental Service -->
                 <a href="{% url 'farmer_rental_service' %}" class="service-btn" id="dash-btn-rental">
                     <span class="service-icon">🚜</span>
                     <div class="service-body">
-                        <div class="service-title">
-                            {{ tr.dash_btn_rental }}
-                            <span class="soon-pill">{{ tr.coming_soon_badge }}</span>
-                        </div>
+                        <div class="service-title">{{ tr.dash_btn_rental }}</div>
                         <div class="service-desc">{{ tr.dash_desc_rental }}</div>
                     </div>
                     <span class="service-arrow">&rarr;</span>
@@ -337,6 +334,7 @@
                 <a href="{% url 'crop_disease_reports_history' %}" class="quick-link">📋 {{ tr.dash_quick_reports }}</a>
                 <a href="{% url 'farmer_my_listings' %}" class="quick-link">📦 {{ tr.dash_quick_listings }}</a>
                 <a href="{% url 'farmer_best_offers_dashboard' %}" class="quick-link">💰 {{ tr.dash_quick_offers }}</a>
+                <a href="{% url 'farmer_rental_bookings' %}" class="quick-link">🚜 {{ tr.dash_quick_rentals }}</a>
                 <a href="{% url 'schemes_list' %}" class="quick-link">🏛️ {{ tr.dash_quick_schemes }}</a>
                 <a href="{% url 'farmer_profile' %}" class="quick-link">👤 {{ tr.dash_quick_profile }}</a>
             </div>

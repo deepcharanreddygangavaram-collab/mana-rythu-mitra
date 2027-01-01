@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {{ tr.renter_login_title }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed; color: #1f2937;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 24px 16px;
+        }
+        .card {
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 20px;
+            width: 100%; max-width: 440px; padding: 30px 24px;
+            box-shadow: 0 10px 30px rgba(36, 115, 59, 0.08);
+        }
+        .brand { text-align: center; margin-bottom: 18px; }
+        .brand-icon { font-size: 2.5rem; display: inline-block; margin-bottom: 4px; }
+        h1 { color: #24733b; font-size: 1.6rem; font-weight: 700; margin-bottom: 2px; }
+        .tagline { color: #55755e; font-size: 0.9rem; margin-bottom: 10px; }
+        .lang-strip {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f4faf4; border: 1px solid #c9e4cd; border-radius: 10px;
+            padding: 8px 12px; font-size: 0.82rem; color: #1e6332; margin-bottom: 18px;
+        }
+        .lang-strip a { color: #24733b; font-weight: 700; text-decoration: underline; }
+        h2.page-title { text-align: center; font-size: 1.25rem; margin-bottom: 6px; }
+        .page-subtitle { text-align: center; color: #4b5563; font-size: 0.9rem; margin-bottom: 18px; line-height: 1.4; }
+        .error-banner {
+            background: #fee2e2; border: 1px solid #f87171; color: #b91c1c;
+            padding: 10px 14px; border-radius: 10px; font-size: 0.88rem; margin-bottom: 16px; text-align: center;
+        }
+        .btn-quick-reg {
+            display: inline-block; margin-top: 8px; background: #24733b; color: #ffffff;
+            padding: 7px 14px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.84rem;
+        }
+        label { display: block; font-size: 0.92rem; font-weight: 600; color: #374151; margin-bottom: 6px; }
+        input[type="tel"] {
+            width: 100%; padding: 12px 14px; font-size: 1.05rem;
+            border: 1.5px solid #cbd5e1; border-radius: 10px; outline: none; margin-bottom: 18px;
+        }
+        input[type="tel"]:focus { border-color: #24733b; box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.14); }
+        .btn-submit {
+            width: 100%; background: #24733b; color: #ffffff; border: none;
+            border-radius: 10px; padding: 14px; font-size: 1.02rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 14px rgba(36, 115, 59, 0.25);
+        }
+        .btn-submit:hover { background: #1b5e2f; }
+        .footer-links {
+            margin-top: 20px; padding-top: 14px; border-top: 1px solid #edf5ed;
+            text-align: center; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem;
+        }
+        .footer-links a { color: #24733b; text-decoration: none; font-weight: 700; }
+        .footer-links .back-link { color: #4b5563; font-weight: 600; font-size: 0.86rem; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="brand">
+            <span class="brand-icon">🚜</span>
+            <h1>{{ tr.brand_title }}</h1>
+            <p class="tagline">{{ tr.brand_tagline }}</p>
+        </div>
+
+        <div class="lang-strip">
+            <span>🌐 {{ tr.switch_language }} <strong>{{ active_language }}</strong></span>
+            <a href="{% url 'select_language' %}?lang={{ active_language|urlencode }}">{{ tr.change_language }}</a>
+        </div>
+
+        <h2 class="page-title">{{ tr.renter_login_title }}</h2>
+        <p class="page-subtitle">{{ tr.renter_login_subtitle }}</p>
+
+        {% if error %}
+            <div class="error-banner">
+                <p>⚠️ {{ error }}</p>
+                {% if not_registered %}
+                    <a href="{% url 'renter_register' %}?mobile={{ entered_mobile|urlencode }}" class="btn-quick-reg">{{ tr.renter_new_link }}</a>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="active_language" value="{{ active_language }}">
+            <label for="mobile">{{ tr.renter_lbl_mobile }}</label>
+            <input id="mobile" type="tel" name="mobile" pattern="[0-9]{10}" maxlength="10" inputmode="numeric" value="{{ entered_mobile|default:'' }}" placeholder="{{ tr.renter_ph_mobile }}" required autofocus>
+            <button type="submit" class="btn-submit">{{ tr.renter_btn_send_otp }}</button>
+        </form>
+
+        <div class="footer-links">
+            <a href="{% url 'renter_register' %}">📝 {{ tr.renter_new_link }}</a>
+            <a href="{% url 'auth_options' %}" class="back-link">{{ tr.renter_back_auth }}</a>
+        </div>
+    </div>
+</body>
+</html>

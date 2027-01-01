@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {{ tr.renter_reg_title }}</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed; color: #1f2937;
+            display: flex; justify-content: center; align-items: flex-start;
+            min-height: 100vh; padding: 20px 14px;
+        }
+        .card {
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 20px;
+            width: 100%; max-width: 540px; padding: 26px 22px;
+            box-shadow: 0 8px 26px rgba(36, 115, 59, 0.08);
+        }
+        .brand-header { text-align: center; margin-bottom: 16px; }
+        .brand-icon { font-size: 2.3rem; display: inline-block; margin-bottom: 4px; }
+        h1 { color: #24733b; font-size: 1.55rem; font-weight: 700; margin-bottom: 2px; }
+        .tagline { color: #55755e; font-size: 0.9rem; margin-bottom: 10px; }
+        h2.page-title { color: #1f2937; font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
+        .page-subtitle { color: #64748b; font-size: 0.88rem; }
+        .lang-strip {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f4faf4; border: 1px solid #c9e4cd; border-radius: 10px;
+            padding: 8px 12px; font-size: 0.82rem; color: #1e6332; margin-bottom: 18px;
+        }
+        .lang-strip a { color: #24733b; font-weight: 700; text-decoration: underline; }
+        .error-banner {
+            background: #fee2e2; border: 1px solid #f87171; color: #b91c1c;
+            padding: 10px 14px; border-radius: 9px; font-size: 0.88rem;
+            margin-bottom: 14px; text-align: center; line-height: 1.4;
+        }
+        .btn-quick-login {
+            display: inline-block; margin-top: 8px; background: #24733b; color: #ffffff;
+            padding: 7px 14px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.84rem;
+        }
+        .form-group { margin-top: 14px; }
+        label { display: block; font-size: 0.9rem; font-weight: 600; color: #374151; margin-bottom: 5px; }
+        input[type="text"], input[type="tel"], input[type="number"], select {
+            width: 100%; padding: 11px 13px; border: 1.5px solid #cbd5e1;
+            border-radius: 9px; font-size: 0.96rem; background: #ffffff; color: #1f2937; outline: none;
+        }
+        input:focus, select:focus { border-color: #24733b; box-shadow: 0 0 0 3px rgba(36, 115, 59, 0.14); }
+        .grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 480px) { .grid-two { grid-template-columns: 1fr; gap: 0; } .card { padding: 22px 16px; } }
+        .location-section {
+            background: #f8fcf8; border: 1.5px solid #c9e4cd; border-radius: 14px;
+            padding: 14px; margin-top: 18px;
+        }
+        .loc-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+        .loc-title { font-size: 0.96rem; font-weight: 700; color: #24733b; }
+        .loc-sub { font-size: 0.82rem; color: #4b5563; line-height: 1.4; margin-bottom: 10px; }
+        .btn-enable-loc {
+            background: #24733b; color: #ffffff; border: none; padding: 8px 13px;
+            border-radius: 8px; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+        }
+        .loc-feedback { display: none; padding: 8px 11px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 10px; }
+        .loc-feedback.info { display: block; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+        .loc-feedback.success { display: block; background: #ecfdf5; border: 1px solid #86efac; color: #166534; }
+        .loc-feedback.error { display: block; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+        .search-wrapper { position: relative; margin-bottom: 10px; }
+        .search-results-dropdown {
+            position: absolute; top: 100%; left: 0; right: 0; background: #ffffff;
+            border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            z-index: 1000; max-height: 190px; overflow-y: auto; display: none; margin-top: 4px;
+        }
+        .search-result-item { padding: 9px 12px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+        .search-result-item:hover { background: #f0fdf4; color: #166534; }
+        #renter-map { width: 100%; height: 220px; border-radius: 10px; border: 1px solid #c9e4cd; margin-bottom: 8px; z-index: 10; }
+        .map-meta-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.78rem; color: #4b5563; margin-bottom: 8px; }
+        .map-status-pill { background: #eaf5eb; color: #1e6332; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+        .btn-confirm-location {
+            width: 100%; background: #16a34a; color: #ffffff; border: none;
+            padding: 9px 12px; border-radius: 8px; font-weight: 700; font-size: 0.86rem; cursor: pointer;
+        }
+        .btn-submit {
+            width: 100%; padding: 14px; margin-top: 22px; background: #24733b; color: #ffffff;
+            border: none; border-radius: 10px; font-size: 1.02rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 14px rgba(36, 115, 59, 0.25);
+        }
+        .btn-submit:hover { background: #1b5e2f; }
+        .footer-links {
+            margin-top: 18px; padding-top: 14px; border-top: 1px solid #edf5ed;
+            text-align: center; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem;
+        }
+        .footer-links a { color: #24733b; text-decoration: none; font-weight: 700; }
+        .footer-links .back-link { color: #4b5563; font-weight: 600; font-size: 0.86rem; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="brand-header">
+            <span class="brand-icon">🚜</span>
+            <h1>{{ tr.brand_title }}</h1>
+            <p class="tagline">{{ tr.brand_tagline }}</p>
+            <h2 class="page-title">{{ tr.renter_reg_title }}</h2>
+            <p class="page-subtitle">{{ tr.renter_reg_subtitle }}</p>
+        </div>
+
+        <div class="lang-strip">
+            <span>🌐 {{ tr.switch_language }} <strong>{{ active_language }}</strong></span>
+            <a href="{% url 'select_language' %}?lang={{ active_language|urlencode }}">{{ tr.change_language }}</a>
+        </div>
+
+        {% if error %}
+            <div class="error-banner">
+                <p>⚠️ {{ error }}</p>
+                {% if already_registered %}
+                    <a href="{% url 'renter_login' %}?mobile={{ form_mobile|urlencode }}" class="btn-quick-login">{{ tr.reg_login_now_btn }}</a>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <form method="POST" id="renter-reg-form">
+            {% csrf_token %}
+            <input type="hidden" name="active_language" value="{{ active_language }}">
+            <input type="hidden" id="input-latitude" name="latitude" value="{{ form_latitude|default:'' }}">
+            <input type="hidden" id="input-longitude" name="longitude" value="{{ form_longitude|default:'' }}">
+
+            <div class="form-group">
+                <label for="name">{{ tr.renter_lbl_name }} *</label>
+                <input id="name" type="text" name="name" maxlength="100" value="{{ form_name|default:'' }}" placeholder="{{ tr.renter_ph_name }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="mobile">{{ tr.renter_lbl_mobile }} *</label>
+                <input id="mobile" type="tel" name="mobile" pattern="[0-9]{10}" maxlength="10" inputmode="numeric" value="{{ form_mobile|default:'' }}" placeholder="{{ tr.renter_ph_mobile }}" required>
+            </div>
+
+            <div class="grid-two">
+                <div class="form-group">
+                    <label for="service_radius_km">{{ tr.renter_lbl_radius }} *</label>
+                    <input id="service_radius_km" type="number" name="service_radius_km" step="0.5" min="1" max="500" value="{{ form_radius|default:'15' }}" placeholder="{{ tr.renter_ph_radius }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="preferred_language">{{ tr.renter_lbl_language }}</label>
+                    <select id="preferred_language" name="preferred_language">
+                        {% for lang in supported_languages %}
+                            <option value="{{ lang.name }}" {% if form_preferred_language == lang.name %}selected{% endif %}>{{ lang.native }} ({{ lang.name }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="location-section">
+                <div class="loc-header">
+                    <div class="loc-title">📍 {{ tr.reg_loc_heading }}</div>
+                    <button type="button" class="btn-enable-loc" id="btn-enable-location">🎯 <span id="loc-btn-text">{{ tr.reg_btn_enable_loc }}</span></button>
+                </div>
+                <p class="loc-sub">{{ tr.reg_loc_sub }}</p>
+                <div class="loc-feedback" id="loc-feedback" role="status" aria-live="polite"></div>
+
+                <div class="search-wrapper">
+                    <input type="text" id="map-search-input" placeholder="{{ tr.reg_search_ph }}" oninput="handlePlaceSearch(this.value)">
+                    <div class="search-results-dropdown" id="search-dropdown"></div>
+                </div>
+
+                <div id="renter-map"></div>
+                <div class="map-meta-row">
+                    <span>💡 {{ tr.reg_drag_hint }}</span>
+                    <span class="map-status-pill" id="map-status-text">{% if form_latitude and form_longitude %}{{ form_latitude }}, {{ form_longitude }}{% else %}{{ tr.reg_pin_ready }}{% endif %}</span>
+                </div>
+                <button type="button" class="btn-confirm-location" id="btn-confirm-pin">✅ {{ tr.reg_btn_confirm_pin }}</button>
+
+                <div class="form-group">
+                    <label for="village">{{ tr.reg_lbl_village }} *</label>
+                    <input id="village" type="text" name="village" maxlength="100" value="{{ form_village|default:'' }}" placeholder="{{ tr.reg_ph_village }}" required>
+                </div>
+
+                <div class="grid-two">
+                    <div class="form-group">
+                        <label for="district">{{ tr.reg_lbl_district }} *</label>
+                        <input id="district" type="text" name="district" maxlength="100" value="{{ form_district|default:'' }}" placeholder="{{ tr.reg_ph_district }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="state">{{ tr.reg_lbl_state }} *</label>
+                        <select id="state" name="state" required>
+                            <option value="">{{ tr.reg_opt_state_default }}</option>
+                            <option value="Andhra Pradesh" {% if form_state == 'Andhra Pradesh' or not form_state %}selected{% endif %}>Andhra Pradesh</option>
+                            <option value="Telangana" {% if form_state == 'Telangana' %}selected{% endif %}>Telangana</option>
+                            <option value="Karnataka" {% if form_state == 'Karnataka' %}selected{% endif %}>Karnataka</option>
+                            <option value="Tamil Nadu" {% if form_state == 'Tamil Nadu' %}selected{% endif %}>Tamil Nadu</option>
+                            <option value="Kerala" {% if form_state == 'Kerala' %}selected{% endif %}>Kerala</option>
+                            <option value="Maharashtra" {% if form_state == 'Maharashtra' %}selected{% endif %}>Maharashtra</option>
+                            <option value="Gujarat" {% if form_state == 'Gujarat' %}selected{% endif %}>Gujarat</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit">{{ tr.renter_btn_register }}</button>
+        </form>
+
+        <div class="footer-links">
+            <a href="{% url 'renter_login' %}">🔑 {{ tr.renter_existing_link }}</a>
+            <a href="{% url 'auth_options' %}" class="back-link">{{ tr.renter_back_auth }}</a>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const LOC_TEXT = {
+            confirmPrompt: "{{ tr.reg_loc_confirm_prompt|escapejs }}",
+            enableBtn: "{{ tr.reg_btn_enable_loc|escapejs }}",
+            locating: "{{ tr.reg_loc_locating|escapejs }}",
+            success: "{{ tr.reg_loc_success|escapejs }}",
+            denied: "{{ tr.reg_loc_denied|escapejs }}",
+            unsupported: "{{ tr.reg_loc_unsupported|escapejs }}",
+            confirmed: "{{ tr.reg_pin_confirmed|escapejs }}"
+        };
+        const locFeedback = document.getElementById('loc-feedback');
+        const mapStatusText = document.getElementById('map-status-text');
+        const locBtnText = document.getElementById('loc-btn-text');
+
+        function setLocFeedback(type, msg) {
+            locFeedback.className = 'loc-feedback ' + type;
+            locFeedback.textContent = msg;
+        }
+
+        const initLat = parseFloat("{{ form_latitude|default:'' }}");
+        const initLon = parseFloat("{{ form_longitude|default:'' }}");
+        const hasSaved = (!isNaN(initLat) && !isNaN(initLon) && initLat !== 0);
+        const defaultLat = hasSaved ? initLat : 16.3067;
+        const defaultLon = hasSaved ? initLon : 80.4365;
+
+        const map = L.map('renter-map').setView([defaultLat, defaultLon], hasSaved ? 14 : 8);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
+        const marker = L.marker([defaultLat, defaultLon], { draggable: true }).addTo(map);
+
+        function applyLocationFields(loc) {
+            if (loc.lat != null) document.getElementById('input-latitude').value = Number(loc.lat).toFixed(6);
+            if (loc.lon != null) document.getElementById('input-longitude').value = Number(loc.lon).toFixed(6);
+            if (loc.state) {
+                const sel = document.getElementById('state');
+                for (let i = 0; i < sel.options.length; i++) {
+                    if (sel.options[i].value.toLowerCase() === loc.state.toLowerCase()) { sel.selectedIndex = i; break; }
+                }
+            }
+            if (loc.district) document.getElementById('district').value = loc.district;
+            if (loc.village) document.getElementById('village').value = loc.village;
+        }
+
+        function fetchReverseGeocode(lat, lon, autoFill) {
+            mapStatusText.textContent = LOC_TEXT.locating;
+            fetch(`/api/reverse-geocode/?lat=${lat}&lon=${lon}`)
+                .then(r => r.json())
+                .then(data => {
+                    mapStatusText.textContent = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+                    window.pendingLocation = { lat, lon, state: data.state || '', district: data.district || '', village: data.village || '' };
+                    if (autoFill && data.success) { applyLocationFields(window.pendingLocation); setLocFeedback('success', LOC_TEXT.success); }
+                })
+                .catch(() => { mapStatusText.textContent = `${lat.toFixed(4)}, ${lon.toFixed(4)}`; window.pendingLocation = { lat, lon }; });
+        }
+
+        marker.on('dragend', () => { const p = marker.getLatLng(); fetchReverseGeocode(p.lat, p.lng, false); });
+        map.on('click', (e) => { marker.setLatLng(e.latlng); fetchReverseGeocode(e.latlng.lat, e.latlng.lng, false); });
+
+        document.getElementById('btn-enable-location').addEventListener('click', () => {
+            if (!navigator.geolocation) { setLocFeedback('error', LOC_TEXT.unsupported); return; }
+            if (!window.confirm(LOC_TEXT.confirmPrompt)) { setLocFeedback('info', LOC_TEXT.denied); return; }
+            locBtnText.textContent = LOC_TEXT.locating;
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    locBtnText.textContent = LOC_TEXT.enableBtn;
+                    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+                    map.flyTo([lat, lon], 15); marker.setLatLng([lat, lon]); fetchReverseGeocode(lat, lon, true);
+                },
+                () => { locBtnText.textContent = LOC_TEXT.enableBtn; setLocFeedback('error', LOC_TEXT.denied); },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        });
+
+        document.getElementById('btn-confirm-pin').addEventListener('click', () => {
+            const loc = window.pendingLocation || (() => { const p = marker.getLatLng(); return { lat: p.lat, lon: p.lng }; })();
+            applyLocationFields(loc);
+            setLocFeedback('success', `${LOC_TEXT.confirmed} (${Number(loc.lat).toFixed(4)}, ${Number(loc.lon).toFixed(4)})`);
+        });
+
+        let searchTimer = null;
+        function handlePlaceSearch(q) {
+            clearTimeout(searchTimer);
+            const dd = document.getElementById('search-dropdown');
+            if (!q || q.trim().length < 2) { dd.style.display = 'none'; return; }
+            searchTimer = setTimeout(() => {
+                fetch(`/api/search-location/?q=${encodeURIComponent(q.trim())}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success && data.results && data.results.length) {
+                            dd.innerHTML = '';
+                            data.results.forEach(item => {
+                                const div = document.createElement('div');
+                                div.className = 'search-result-item';
+                                div.textContent = item.display_name || item.name || '';
+                                div.onclick = () => {
+                                    dd.style.display = 'none';
+                                    document.getElementById('map-search-input').value = item.display_name || '';
+                                    map.flyTo([item.latitude, item.longitude], 14);
+                                    marker.setLatLng([item.latitude, item.longitude]);
+                                    fetchReverseGeocode(item.latitude, item.longitude, true);
+                                };
+                                dd.appendChild(div);
+                            });
+                            dd.style.display = 'block';
+                        } else { dd.style.display = 'none'; }
+                    })
+                    .catch(() => { dd.style.display = 'none'; });
+            }, 350);
+        }
+    </script>
+</body>
+</html>

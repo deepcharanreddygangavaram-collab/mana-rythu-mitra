@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {{ tr.equip_list_title }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed; color: #1f2937; padding: 18px 14px; min-height: 100vh;
+        }
+        .container { width: 100%; max-width: 780px; margin: 0 auto; }
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 14px; padding: 12px 16px; margin-bottom: 16px;
+        }
+        .top-bar a { color: #24733b; text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+        .btn-add { background: #24733b; color: #ffffff !important; padding: 8px 14px; border-radius: 9px; }
+        h1 { color: #1e6332; font-size: 1.4rem; margin-bottom: 12px; }
+        .notice-banner {
+            background: #ecfdf5; border: 1px solid #86efac; color: #166534;
+            padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; margin-bottom: 14px;
+        }
+        .error-banner {
+            background: #fef2f2; border: 1px solid #f87171; color: #991b1b;
+            padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; margin-bottom: 14px;
+        }
+        .equip-card {
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 16px; padding: 16px;
+            margin-bottom: 14px; display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap;
+            box-shadow: 0 4px 14px rgba(36, 115, 59, 0.05);
+        }
+        .equip-photo {
+            width: 110px; height: 90px; border-radius: 10px; object-fit: cover;
+            border: 1px solid #ddecde; background: #eaf5eb; flex-shrink: 0;
+        }
+        .equip-placeholder {
+            width: 110px; height: 90px; border-radius: 10px; background: #eaf5eb;
+            display: flex; align-items: center; justify-content: center; font-size: 2rem; flex-shrink: 0;
+        }
+        .equip-body { flex: 1; min-width: 200px; }
+        .equip-title { font-size: 1.08rem; font-weight: 700; color: #1e6332; margin-bottom: 4px; }
+        .equip-meta { font-size: 0.86rem; color: #4b5563; line-height: 1.5; }
+        .status-pill { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 0.76rem; font-weight: 700; margin-left: 6px; }
+        .pill-active { background: #dcfce7; color: #166534; }
+        .pill-inactive { background: #f1f5f9; color: #475569; }
+        .equip-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .btn-sm {
+            padding: 8px 12px; border-radius: 8px; font-size: 0.84rem; font-weight: 700;
+            text-decoration: none; border: 1px solid #c9e4cd; background: #f4faf4; color: #1e6332; cursor: pointer;
+        }
+        .btn-sm-warn { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+        .empty-card {
+            background: #ffffff; border: 1.5px dashed #c9e4cd; border-radius: 16px;
+            padding: 36px 20px; text-align: center;
+        }
+        .empty-card h2 { color: #1e6332; font-size: 1.15rem; margin-bottom: 6px; }
+        .empty-card p { color: #4b5563; font-size: 0.9rem; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <a href="{% url 'renter_dashboard' %}">{{ tr.renter_btn_back_dash }}</a>
+            <a href="{% url 'renter_equipment_add' %}" class="btn-add">➕ {{ tr.renter_btn_add_equip }}</a>
+        </div>
+
+        <h1>{{ tr.equip_list_title }}</h1>
+
+        {% if notice %}
+            <div class="notice-banner">{{ notice }}</div>
+        {% endif %}
+        {% if error %}
+            <div class="error-banner">⚠️ {{ error }}</div>
+        {% endif %}
+
+        {% if equipment_items %}
+            {% for item in equipment_items %}
+                <div class="equip-card">
+                    {% if item.photo %}
+                        <img src="{{ item.photo.url }}" alt="{{ item.name }}" class="equip-photo">
+                    {% else %}
+                        <div class="equip-placeholder">🚜</div>
+                    {% endif %}
+                    <div class="equip-body">
+                        <div class="equip-title">
+                            {{ item.name }}
+                            {% if item.is_active %}
+                                <span class="status-pill pill-active">{{ tr.equip_badge_active }}</span>
+                            {% else %}
+                                <span class="status-pill pill-inactive">{{ tr.equip_badge_inactive }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="equip-meta">
+                            {{ item.category_label }}{% if item.horsepower %} • {{ item.horsepower }} HP{% endif %}<br>
+                            ₹{{ item.rental_rate }} / {% if item.price_unit == 'per_hour' %}{{ tr.equip_unit_per_hour }}{% else %}{{ tr.equip_unit_per_acre }}{% endif %}
+                            • {{ tr.equip_lbl_min_charge }}: ₹{{ item.minimum_charge }}<br>
+                            {% if item.avg_rating_display %}
+                                ⭐ <strong>{{ item.avg_rating_display }}/5</strong> ({{ item.review_count_text }})
+                            {% else %}
+                                ⭐ {{ tr.rev_no_reviews }}
+                            {% endif %}
+                        </div>
+                        <div class="equip-actions">
+                            <a href="{% url 'renter_equipment_edit' item.id %}" class="btn-sm">✏️ {{ tr.equip_btn_edit }}</a>
+                            <a href="{% url 'renter_equipment_availability' item.id %}" class="btn-sm">📅 {{ tr.renter_btn_availability }} ({{ item.blocked_count }})</a>
+                            <form method="POST" action="{% url 'renter_equipment_toggle' item.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-sm {% if item.is_active %}btn-sm-warn{% endif %}">
+                                    {% if item.is_active %}{{ tr.equip_btn_deactivate }}{% else %}{{ tr.equip_btn_activate }}{% endif %}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-card">
+                <h2>{{ tr.equip_empty_title }}</h2>
+                <p>{{ tr.equip_empty_desc }}</p>
+                <a href="{% url 'renter_equipment_add' %}" class="btn-sm btn-add" style="display:inline-block;">➕ {{ tr.renter_btn_add_equip }}</a>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

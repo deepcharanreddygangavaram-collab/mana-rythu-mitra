@@ -5,7 +5,7 @@
 from django.contrib import admin
 from .models import (
     Farmer, Scheme, FarmerCrop, CropDiseaseReport, Buyer, CropListing, BuyerOffer,
-    BuyerCropRequirement, FarmerSupplyResponse
+    BuyerCropRequirement, FarmerSupplyResponse, OTPRecord
 )
 
 
@@ -69,6 +69,23 @@ class FarmerSupplyResponseAdmin(admin.ModelAdmin):
     list_display = ("id", "farmer", "requirement", "quantity", "offered_price_per_unit", "total_value", "status", "created_at")
     list_filter = ("status", "created_at")
     search_fields = ("farmer__name", "farmer__mobile", "requirement__crop_name", "requirement__buyer__business_name")
+
+
+@admin.register(OTPRecord)
+class OTPRecordAdmin(admin.ModelAdmin):
+    list_display = ("id", "masked_mobile", "purpose", "delivery_status", "attempts", "max_attempts", "is_used", "is_invalidated", "expires_at", "created_at")
+    list_filter = ("purpose", "delivery_status", "is_used", "is_invalidated", "created_at")
+    search_fields = ("mobile",)
+    exclude = ("otp_hash", "salt")
+    readonly_fields = ("mobile", "purpose", "delivery_status", "attempts", "max_attempts", "is_used", "is_invalidated", "expires_at", "created_at")
+
+    @admin.display(description="Mobile")
+    def masked_mobile(self, obj):
+        return f"******{obj.mobile[-4:]}" if len(obj.mobile) >= 4 else "****"
+
+    def has_add_permission(self, request):
+        return False
+
 
 
 

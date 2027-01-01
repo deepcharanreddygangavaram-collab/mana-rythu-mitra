@@ -1,15 +1,16 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, Http404, HttpResponseForbidden, JsonResponse
 from django.core.cache import cache
-from django.db import transaction
+from django.conf import settings
+from django.db import IntegrityError, transaction
 from django.db.models import Q, Max
 from django.contrib import messages
 from .models import (
     Farmer, Scheme, FarmerCrop, CropDiseaseReport,
     Buyer, CropListing, BuyerOffer,
-    BuyerCropRequirement, FarmerSupplyResponse
+    BuyerCropRequirement, FarmerSupplyResponse, OTPRecord
 )
-from .services import gemini_service, sms_service, geocoding_service
+from .services import gemini_service, sms_service, geocoding_service, otp_service
 from .translations import (
     SUPPORTED_LANGUAGES,
     SUPPORTED_LANGUAGE_NAMES,
@@ -227,16 +228,41 @@ def auth_options(request):
         "register_desc": register_desc,
         "login_desc": login_desc,
         "tr": tr,
-        "is_logged_in": bool(request.session.get("farmer_id")) if selected_role == "farmer" else bool(request.session.get("buyer_id")) if selected_role == "trader" else False,
+        "is_logged_in": (
+            bool(request.session.get("farmer_id"))
+            if selected_role == "farmer"
+            else bool(request.session.get("buyer_id"))
+            if selected_role == "trader"
+            else bool(request.session.get("renter_id"))
+        ),
         "farmer_name": request.session.get("farmer_name"),
         "buyer_business_name": request.session.get("buyer_business_name"),
+        "renter_name": request.session.get("renter_name"),
     })
+
+
+def _clear_farmer_otp_session(request):
+    """Remove all active farmer OTP session keys to prevent reuse or leakage."""
+    for key in (
+        "otp",
+        "otp_mobile",
+        "otp_action",
+        "otp_farmer_name",
+        "otp_farmer_id",
+        "pending_farmer",
+        "otp_attempts",
+        "otp_dev_preview",
+        "otp_notice",
+        "otp_resend_error",
+    ):
+        request.session.pop(key, None)
 
 
 def login_farmer(request):
     """
     Farmer login page via mobile number.
-    Sends a 6-digit OTP to existing registered farmers.
+    Issues a hashed 6-digit OTP via otp_service and sms_service.
+    Never exposes OTPs or authenticates if SMS delivery fails in production.
     """
     if request.session.get("selected_role") in ("trader", "renter"):
         return redirect("auth_options")
@@ -277,18 +303,30 @@ def login_farmer(request):
                 "entered_mobile": mobile,
             })
 
-        # Generate 6-digit OTP
-        otp = str(random.randint(100000, 999999))
-        request.session["otp"] = otp
+        otp_result = otp_service.issue_otp(
+            mobile,
+            purpose="farmer_login",
+            language=current_active,
+            client_ip=otp_service.extract_client_ip(request),
+        )
+        if not otp_result["success"]:
+            status_code = 429 if otp_result.get("error_code") in ("cooldown", "rate_limited") else 503
+            return render(request, "farmers/login.html", {
+                "selected_languages": selected_languages,
+                "active_language": current_active,
+                "active_language_native": get_language_native(current_active),
+                "tr": tr,
+                "error": otp_result["message"],
+                "entered_mobile": mobile,
+            }, status=status_code)
+
+        _clear_farmer_otp_session(request)
         request.session["otp_mobile"] = mobile
         request.session["otp_farmer_name"] = farmer.name
         request.session["otp_farmer_id"] = farmer.id
         request.session["otp_action"] = "login"
-        request.session["otp_attempts"] = 0
-
-        print(f"\n==========================================")
-        print(f"🌾 Rythu Mitra LOGIN OTP for {mobile} ({farmer.name}): {otp}")
-        print(f"==========================================\n")
+        if settings.DEBUG and otp_result.get("is_development_mode"):
+            request.session["otp_dev_preview"] = otp_result.get("dev_otp")
 
         return redirect("verify_otp")
 
@@ -388,8 +426,18 @@ def register_farmer(request):
             form_ctx["already_registered"] = True
             return render(request, "farmers/register.html", form_ctx)
 
-        otp = str(random.randint(100000, 999999))
+        otp_result = otp_service.issue_otp(
+            mobile,
+            purpose="farmer_register",
+            language=current_active,
+            client_ip=otp_service.extract_client_ip(request),
+        )
+        if not otp_result["success"]:
+            status_code = 429 if otp_result.get("error_code") in ("cooldown", "rate_limited") else 503
+            form_ctx["error"] = otp_result["message"]
+            return render(request, "farmers/register.html", form_ctx, status=status_code)
 
+        _clear_farmer_otp_session(request)
         request.session["pending_farmer"] = {
             "name": name,
             "mobile": mobile,
@@ -404,15 +452,11 @@ def register_farmer(request):
             "longitude": str(lon_val) if lon_val is not None else None,
             "languages": ", ".join(selected_languages),
         }
-        request.session["otp"] = otp
         request.session["otp_mobile"] = mobile
         request.session["otp_farmer_name"] = name
         request.session["otp_action"] = "register"
-        request.session["otp_attempts"] = 0
-
-        print(f"\n==========================================")
-        print(f"🌾 Rythu Mitra REGISTRATION OTP for {mobile} ({name}): {otp}")
-        print(f"==========================================\n")
+        if settings.DEBUG and otp_result.get("is_development_mode"):
+            request.session["otp_dev_preview"] = otp_result.get("dev_otp")
 
         return redirect("verify_otp")
 
@@ -427,118 +471,115 @@ def register_farmer(request):
 
 def verify_otp(request):
     """
-    Unified OTP verification view for both Registration and Login flows.
-    Redirects authenticated farmers to the Farmer Dashboard.
+    Unified OTP verification view for both Farmer Registration and Login flows.
+    Uses hashed DB-backed OTPRecord verification with expiry, attempt limits,
+    single-use enforcement, and zero OTP exposure when DEBUG=False.
     """
-    saved_otp = request.session.get("otp")
     otp_mobile = request.session.get("otp_mobile")
-    otp_action = request.session.get("otp_action", "login")  # 'login' or 'register'
+    otp_action = request.session.get("otp_action", "login")
+    purpose = "farmer_register" if otp_action == "register" else "farmer_login"
     otp_farmer_name = request.session.get("otp_farmer_name", "")
     active_language = _get_session_language(request)
     selected_languages = request.session.get("selected_languages", [active_language])
     tr = get_translations(active_language)
 
-    # If no OTP in session, redirect to auth options
-    if not saved_otp or not otp_mobile:
+    if not otp_mobile:
         return redirect("auth_options")
 
-    masked_mobile = f"+91 ******{otp_mobile[-4:]}" if len(otp_mobile) == 10 else otp_mobile
+    masked_mobile = otp_service.mask_mobile(otp_mobile)
+    # Strictly only display a dev preview OTP when DEBUG=True
+    demo_otp = request.session.get("otp_dev_preview") if settings.DEBUG else None
+    notice = request.session.pop("otp_notice", None)
+    resend_error = request.session.pop("otp_resend_error", None)
 
     if request.method == "POST":
         entered_otp = request.POST.get("otp", "").strip()
-        attempts = request.session.get("otp_attempts", 0)
+        result = otp_service.verify_otp_code(
+            mobile=otp_mobile,
+            purpose=purpose,
+            entered_otp=entered_otp,
+            language=active_language,
+        )
 
-        if attempts >= 5:
-            request.session.pop("otp", None)
-            request.session.pop("otp_mobile", None)
-            request.session.pop("otp_action", None)
-            request.session.pop("otp_farmer_name", None)
-            request.session.pop("pending_farmer", None)
-            request.session.pop("otp_attempts", None)
-            target_view = "login_farmer" if otp_action == "login" else "register_farmer"
-            return redirect(target_view)
-
-        request.session["otp_attempts"] = attempts + 1
-
-        if entered_otp == saved_otp:
+        if result["success"]:
             if otp_action == "register":
                 pending_farmer = request.session.get("pending_farmer")
-                if pending_farmer:
-                    create_data = dict(pending_farmer)
-                    if create_data.get("latitude"):
-                        create_data["latitude"] = Decimal(str(create_data["latitude"]))
-                    if create_data.get("longitude"):
-                        create_data["longitude"] = Decimal(str(create_data["longitude"]))
-                    if create_data.get("total_land_acres"):
-                        create_data["total_land_acres"] = Decimal(str(create_data["total_land_acres"]))
+                if not pending_farmer or pending_farmer.get("mobile") != otp_mobile:
+                    _clear_farmer_otp_session(request)
+                    return redirect("register_farmer")
+
+                create_data = dict(pending_farmer)
+                if create_data.get("latitude"):
+                    create_data["latitude"] = Decimal(str(create_data["latitude"]))
+                if create_data.get("longitude"):
+                    create_data["longitude"] = Decimal(str(create_data["longitude"]))
+                if create_data.get("total_land_acres"):
+                    create_data["total_land_acres"] = Decimal(str(create_data["total_land_acres"]))
+
+                try:
                     farmer = Farmer.objects.create(**create_data)
-                    request.session["selected_role"] = "farmer"
-                    request.session["farmer_id"] = farmer.id
-                    request.session["farmer_name"] = farmer.name
-                    request.session["farmer_mobile"] = farmer.mobile
-                    request.session["farmer_state"] = farmer.state
-                    request.session["farmer_district"] = farmer.district
-                    request.session["farmer_town"] = farmer.town
-                    request.session["farmer_village"] = farmer.village
-                    request.session["farmer_latitude"] = str(farmer.latitude) if farmer.latitude else None
-                    request.session["farmer_longitude"] = str(farmer.longitude) if farmer.longitude else None
-
-                request.session.pop("otp", None)
-                request.session.pop("otp_mobile", None)
-                request.session.pop("otp_action", None)
-                request.session.pop("otp_farmer_name", None)
-                request.session.pop("pending_farmer", None)
-                request.session.pop("otp_attempts", None)
-
-                return redirect("farmer_dashboard")
-
-            else:  # Login flow
+                except IntegrityError:
+                    _clear_farmer_otp_session(request)
+                    return render(request, "farmers/register.html", {
+                        "selected_languages": selected_languages,
+                        "active_language": active_language,
+                        "active_language_native": get_language_native(active_language),
+                        "tr": tr,
+                        "error": tr["reg_err_exists"],
+                        "already_registered": True,
+                        "form_mobile": otp_mobile,
+                    }, status=400)
+            else:
                 farmer_id = request.session.get("otp_farmer_id")
                 farmer = (
-                    Farmer.objects.filter(id=farmer_id).first()
+                    Farmer.objects.filter(id=farmer_id, mobile=otp_mobile).first()
                     if farmer_id
                     else Farmer.objects.filter(mobile=otp_mobile).first()
                 )
-                if farmer:
-                    request.session["selected_role"] = "farmer"
-                    request.session["farmer_id"] = farmer.id
-                    request.session["farmer_name"] = farmer.name
-                    request.session["farmer_mobile"] = farmer.mobile
-                    request.session["farmer_state"] = farmer.state
-                    request.session["farmer_district"] = farmer.district
-                    request.session["farmer_town"] = farmer.town
-                    request.session["farmer_village"] = farmer.village
-                    request.session["farmer_latitude"] = str(farmer.latitude) if farmer.latitude else None
-                    request.session["farmer_longitude"] = str(farmer.longitude) if farmer.longitude else None
+                if not farmer:
+                    _clear_farmer_otp_session(request)
+                    return redirect("login_farmer")
 
-                request.session.pop("otp", None)
-                request.session.pop("otp_mobile", None)
-                request.session.pop("otp_action", None)
-                request.session.pop("otp_farmer_name", None)
-                request.session.pop("otp_farmer_id", None)
-                request.session.pop("otp_attempts", None)
+            _clear_farmer_otp_session(request)
+            request.session.cycle_key()
+            request.session["selected_role"] = "farmer"
+            request.session["farmer_id"] = farmer.id
+            request.session["farmer_name"] = farmer.name
+            request.session["farmer_mobile"] = farmer.mobile
+            request.session["farmer_state"] = farmer.state
+            request.session["farmer_district"] = farmer.district
+            request.session["farmer_town"] = farmer.town
+            request.session["farmer_village"] = farmer.village
+            request.session["farmer_latitude"] = str(farmer.latitude) if farmer.latitude else None
+            request.session["farmer_longitude"] = str(farmer.longitude) if farmer.longitude else None
+            return redirect("farmer_dashboard")
 
-                return redirect("farmer_dashboard")
+        error_code = result.get("error_code")
+        if error_code in ("expired", "max_attempts", "not_found"):
+            request.session.pop("otp_dev_preview", None)
+            demo_otp = None
 
         return render(request, "farmers/verify_otp.html", {
-            "error": tr["otp_err_invalid"],
+            "error": result["message"],
             "otp_action": otp_action,
             "masked_mobile": masked_mobile,
-            "mobile": otp_mobile,
+            "mobile": masked_mobile,
             "farmer_name": otp_farmer_name,
-            "demo_otp": saved_otp,
+            "demo_otp": demo_otp if settings.DEBUG else None,
             "active_language": active_language,
             "active_language_native": get_language_native(active_language),
             "selected_languages": selected_languages,
             "tr": tr,
-        })
+        }, status=400)
 
     return render(request, "farmers/verify_otp.html", {
         "otp_action": otp_action,
         "masked_mobile": masked_mobile,
-        "mobile": otp_mobile,
+        "mobile": masked_mobile,
         "farmer_name": otp_farmer_name,
-        "demo_otp": saved_otp,
+        "demo_otp": demo_otp if settings.DEBUG else None,
+        "notice": notice,
+        "error": resend_error,
         "active_language": active_language,
         "active_language_native": get_language_native(active_language),
         "selected_languages": selected_languages,
@@ -548,28 +589,48 @@ def verify_otp(request):
 
 def resend_otp(request):
     """
-    Resends a new 6-digit OTP for the active mobile number in session.
+    Resends a new 6-digit OTP via POST only for the active mobile number in session.
+    Enforces per-mobile cooldown, rate limit, previous OTP invalidation,
+    and production fail-closed SMS handling.
     """
+    if request.method != "POST":
+        return redirect("verify_otp")
+
     otp_mobile = request.session.get("otp_mobile")
+    otp_action = request.session.get("otp_action", "login")
     if not otp_mobile:
         return redirect("auth_options")
 
-    new_otp = str(random.randint(100000, 999999))
-    request.session["otp"] = new_otp
-    request.session["otp_attempts"] = 0
-    otp_farmer_name = request.session.get("otp_farmer_name", "")
+    active_language = _get_session_language(request)
+    tr = get_translations(active_language)
+    purpose = "farmer_register" if otp_action == "register" else "farmer_login"
 
-    print(f"\n==========================================")
-    print(f"🌾 Rythu Mitra RESENT OTP for {otp_mobile} ({otp_farmer_name}): {new_otp}")
-    print(f"==========================================\n")
+    otp_result = otp_service.issue_otp(
+        otp_mobile,
+        purpose=purpose,
+        language=active_language,
+        client_ip=otp_service.extract_client_ip(request),
+    )
+    if not otp_result["success"]:
+        request.session["otp_resend_error"] = otp_result["message"]
+        if otp_result.get("error_code") in ("sms_not_configured", "sms_delivery_failed"):
+            request.session.pop("otp_dev_preview", None)
+        return redirect("verify_otp")
 
+    if settings.DEBUG and otp_result.get("is_development_mode"):
+        request.session["otp_dev_preview"] = otp_result.get("dev_otp")
+    else:
+        request.session.pop("otp_dev_preview", None)
+    request.session["otp_notice"] = tr["otp_resent_notice"]
     return redirect("verify_otp")
 
 
 def logout_farmer(request):
     """
     Logs out the authenticated farmer while preserving preferred language.
+    Also clears any stale OTP session keys.
     """
+    _clear_farmer_otp_session(request)
     request.session.pop("farmer_id", None)
     request.session.pop("farmer_name", None)
     request.session.pop("farmer_mobile", None)
@@ -1124,159 +1185,123 @@ def _clear_buyer_otp_session(request):
 def buyer_request_otp(request):
     """
     AJAX endpoint to initiate mobile OTP generation for Buyer Registration.
-    Enforces 10-digit validation, unicity check, 60s cooldown (same mobile),
-    invalidates any previous OTP, and uses the existing SMS service.
+    Delegates to centralized hashed DB-backed otp_service.
+    Enforces per-mobile cooldown, rolling rate limit, previous OTP invalidation,
+    and production fail-closed SMS delivery.
     """
+    active_language = _get_session_language(request)
+    tr = get_translations(active_language)
+
     if request.method != "POST":
-        return JsonResponse({"success": False, "message": "Invalid request method."}, status=405)
+        return JsonResponse({"success": False, "message": tr["otp_err_method"]}, status=405)
 
     mobile = request.POST.get("mobile", "").strip()
 
-    # Validate 10-digit mobile
     if not (len(mobile) == 10 and mobile.isdigit()):
         return JsonResponse({
             "success": False,
-            "message": "దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి / Please enter a valid 10-digit mobile number."
+            "message": tr["login_err_mobile"],
         }, status=400)
 
-    # Check if already registered
     if Buyer.objects.filter(mobile=mobile).exists():
         return JsonResponse({
             "success": False,
             "already_registered": True,
-            "message": "ఈ మొబైల్ నంబర్ ఇప్పటికే కొనుగోలుదారుగా నమోదై ఉంది. దయచేసి లాగిన్ అవ్వండి. / This mobile number is already registered as a buyer. Please login."
+            "message": tr["otp_already_registered"],
         }, status=400)
 
-    # Enforce 60-second cooldown when re-requesting for the same mobile number
-    last_sent_time = request.session.get("buyer_otp_timestamp", 0)
-    last_sent_mobile = request.session.get("buyer_otp_mobile")
-    current_time = time.time()
-    if last_sent_mobile == mobile and last_sent_time:
-        elapsed = current_time - last_sent_time
-        if elapsed < 60:
-            remaining = int(60 - elapsed)
-            return JsonResponse({
-                "success": False,
-                "cooldown_active": True,
-                "cooldown_remaining": max(1, remaining),
-                "message": f"దయచేసి మరొక OTP కోరడానికి {max(1, remaining)} సెకన్లు వేచి ఉండండి / Please wait {max(1, remaining)}s before requesting a new OTP."
-            }, status=429)
-
-    # Invalidate any previously issued OTP and verification state before issuing a fresh OTP
     _clear_buyer_otp_session(request)
     request.session.pop("buyer_verified_mobile", None)
 
-    # Generate fresh 6-digit OTP
-    otp = f"{random.randint(100000, 999999)}"
-
-    # Dispatch via existing SMS service before persisting OTP as active
-    sms_result = sms_service.send_buyer_otp_sms(mobile, otp)
-    if not sms_result.get("sent") and not sms_result.get("is_development_mode"):
-        return JsonResponse({
+    otp_result = otp_service.issue_otp(
+        mobile,
+        purpose="buyer_register",
+        language=active_language,
+        client_ip=otp_service.extract_client_ip(request),
+    )
+    if not otp_result["success"]:
+        error_code = otp_result.get("error_code")
+        http_status = 429 if error_code in ("cooldown", "rate_limited") else 502
+        payload = {
             "success": False,
-            "message": sms_result.get(
-                "message",
-                "OTP పంపడం సాధ్యం కాలేదు. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి / Failed to send OTP. Please try again later."
-            ),
-        }, status=502)
+            "message": otp_result["message"],
+        }
+        if otp_result.get("cooldown_active"):
+            payload["cooldown_active"] = True
+            payload["cooldown_remaining"] = otp_result.get("cooldown_remaining")
+        return JsonResponse(payload, status=http_status)
 
-    # Save OTP metadata in session
-    request.session["buyer_otp"] = otp
     request.session["buyer_otp_mobile"] = mobile
-    request.session["buyer_otp_timestamp"] = current_time
-    request.session["buyer_otp_attempts"] = 0
 
+    is_dev_mode = bool(settings.DEBUG and otp_result.get("is_development_mode"))
     return JsonResponse({
         "success": True,
         "mobile": mobile,
-        "message": sms_result["message"],
-        "is_development_mode": sms_result["is_development_mode"],
-        "dev_otp": sms_result.get("dev_otp"),
-        "cooldown": 60,
+        "message": otp_result["message"],
+        "is_development_mode": is_dev_mode,
+        "dev_otp": otp_result.get("dev_otp") if is_dev_mode else None,
+        "cooldown": otp_result.get("cooldown", otp_service.get_resend_cooldown_seconds()),
     })
 
 
 def buyer_verify_otp(request):
     """
     AJAX endpoint to verify the OTP entered by the buyer during registration.
-    Enforces expiry (5 minutes), attempt limits (max 5), constant-time comparison,
-    and removes OTP metadata upon success/expiry/exhaustion to prevent reuse.
+    Delegates to centralized hashed DB-backed otp_service (expiry, attempt limits,
+    constant-time comparison, single-use enforcement).
     """
-    import hmac
+    active_language = _get_session_language(request)
+    tr = get_translations(active_language)
 
     if request.method != "POST":
-        return JsonResponse({"success": False, "message": "Invalid request method."}, status=405)
+        return JsonResponse({"success": False, "message": tr["otp_err_method"]}, status=405)
 
     entered_mobile = request.POST.get("mobile", "").strip()
     entered_otp = request.POST.get("otp", "").strip()
-
-    saved_otp = request.session.get("buyer_otp")
     saved_mobile = request.session.get("buyer_otp_mobile")
-    otp_timestamp = request.session.get("buyer_otp_timestamp", 0)
-    attempts = request.session.get("buyer_otp_attempts", 0)
 
-    if not saved_otp or not saved_mobile:
+    if not saved_mobile:
         return JsonResponse({
             "success": False,
             "expired": True,
-            "message": "OTP కనుగొనబడలేదు. దయచేసి ముందుగా 'Request OTP' క్లిక్ చేయండి / No active OTP found. Please request an OTP first."
-        }, status=400)
-
-    if not (len(entered_otp) == 6 and entered_otp.isdigit()):
-        return JsonResponse({
-            "success": False,
-            "message": "దయచేసి సరైన 6 అంకెల OTP నమోదు చేయండి / Please enter a valid 6-digit OTP."
+            "message": tr["otp_err_not_found"],
         }, status=400)
 
     if entered_mobile != saved_mobile:
         return JsonResponse({
             "success": False,
-            "message": "మొబైల్ నంబర్ సరిపోలడం లేదు. దయచేసి కొత్త OTPని అభ్యర్థించండి / Mobile number does not match requested OTP number."
+            "message": tr["otp_err_not_found"],
         }, status=400)
 
-    # Enforce 5-minute expiry (300 seconds)
-    if not otp_timestamp or (time.time() - otp_timestamp > 300):
-        _clear_buyer_otp_session(request)
-        return JsonResponse({
-            "success": False,
-            "expired": True,
-            "message": "OTP గడువు ముగిసింది (5 నిమిషాలు). దయచేసి కొత్త OTPని అభ్యర్థించండి / OTP has expired. Please request a new OTP."
-        }, status=400)
+    result = otp_service.verify_otp_code(
+        mobile=entered_mobile,
+        purpose="buyer_register",
+        entered_otp=entered_otp,
+        language=active_language,
+    )
 
-    # Enforce max 5 attempts
-    if attempts >= 5:
-        _clear_buyer_otp_session(request)
-        return JsonResponse({
-            "success": False,
-            "max_attempts": True,
-            "message": "గరిష్ట ప్రయత్నాలు (5) ముగిశాయి. దయచేసి కొత్త OTPని అభ్యర్థించండి / Maximum verification attempts exceeded. Please request a new OTP."
-        }, status=400)
-
-    if hmac.compare_digest(entered_otp, str(saved_otp)):
-        # OTP successfully verified — immediately clear OTP to prevent reuse
+    if result["success"]:
         request.session["buyer_verified_mobile"] = entered_mobile
         _clear_buyer_otp_session(request)
         return JsonResponse({
             "success": True,
-            "message": "మొబైల్ నంబర్ విజయవంతంగా ధృవీకరించబడింది! / Mobile number verified successfully!",
+            "message": result["message"],
             "verified_mobile": entered_mobile,
         })
 
-    new_attempts = attempts + 1
-    remaining = 5 - new_attempts
-    if remaining <= 0:
+    error_code = result.get("error_code")
+    if error_code in ("expired", "max_attempts", "not_found"):
         _clear_buyer_otp_session(request)
-        return JsonResponse({
-            "success": False,
-            "max_attempts": True,
-            "message": "గరిష్ట ప్రయత్నాలు (5) ముగిశాయి. దయచేసి కొత్త OTPని అభ్యర్థించండి / Maximum verification attempts exceeded. Please request a new OTP."
-        }, status=400)
 
-    request.session["buyer_otp_attempts"] = new_attempts
-    return JsonResponse({
+    payload = {
         "success": False,
-        "message": f"తప్పు OTP. దయచేసి సరైన OTP నమోదు చేయండి (మిగిలిన అవకాశాలు: {remaining}) / Incorrect OTP. Attempts remaining: {remaining}."
-    }, status=400)
+        "message": result["message"],
+    }
+    if result.get("expired"):
+        payload["expired"] = True
+    if result.get("max_attempts"):
+        payload["max_attempts"] = True
+    return JsonResponse(payload, status=400)
 
 
 def buyer_register(request):
@@ -1471,8 +1496,10 @@ def buyer_login(request):
 
 def buyer_logout(request):
     """
-    Logs out the authenticated buyer.
+    Logs out the authenticated buyer and clears any stale buyer OTP session keys.
     """
+    _clear_buyer_otp_session(request)
+    request.session.pop("buyer_verified_mobile", None)
     request.session.pop("buyer_id", None)
     request.session.pop("buyer_business_name", None)
     request.session.pop("buyer_contact_name", None)
@@ -1656,28 +1683,22 @@ def sell_crop(request):
             except ValueError:
                 harvest_date = None
 
-        # Validate crop photo if provided
+        # Validate crop photo content with Pillow (size, format, decoded bytes, safe UUID name)
         if crop_photo:
-            valid_extensions = [".jpg", ".jpeg", ".png", ".webp"]
-            ext = os.path.splitext(crop_photo.name)[1].lower()
-            if ext not in valid_extensions:
+            from rentals.services.image_validation import validate_equipment_photo
+
+            is_valid_photo, safe_photo, photo_err_key = validate_equipment_photo(crop_photo)
+            if not is_valid_photo:
+                tr_active = get_translations(active_language)
                 return render(request, "farmers/sell_crop.html", {
-                    "error": "చెల్లని ఫోటో ఫార్మాట్. కేవలం JPG, PNG, WEBP మాత్రమే అనుమతించబడతాయి / Invalid image format. Only JPG, PNG, WEBP are accepted.",
+                    "error": tr_active.get(photo_err_key, "Invalid image file."),
                     "farmer": farmer,
                     "registered_crops": registered_crops,
                     "quantity_unit_choices": CropListing.QUANTITY_UNIT_CHOICES,
                     "selected_languages": selected_languages,
                     "active_language": active_language,
-                })
-            if crop_photo.size > 5 * 1024 * 1024:
-                return render(request, "farmers/sell_crop.html", {
-                    "error": "ఫోటో పరిమాణం 5MB లోపు ఉండాలి / Image file size must be less than 5MB.",
-                    "farmer": farmer,
-                    "registered_crops": registered_crops,
-                    "quantity_unit_choices": CropListing.QUANTITY_UNIT_CHOICES,
-                    "selected_languages": selected_languages,
-                    "active_language": active_language,
-                })
+                }, status=400)
+            crop_photo = safe_photo
 
         # Determine pickup location
         pickup_location_type = request.POST.get("pickup_location_type", "saved" if farmer.has_location else "custom").strip()

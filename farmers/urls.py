@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from rentals import views as rental_views
 
 urlpatterns = [
     # Farmer Auth & Portal
@@ -14,14 +15,17 @@ urlpatterns = [
     path("logout/", views.logout_farmer, name="logout_farmer"),
     path("dashboard/", views.farmer_dashboard, name="farmer_dashboard"),
     path("dashboard/weather-alerts/", views.farmer_weather_alerts, name="farmer_weather_alerts"),
-    path("dashboard/rental-service/", views.farmer_rental_service, name="farmer_rental_service"),
+    path("dashboard/rental-service/", rental_views.farmer_rental_search, name="farmer_rental_service"),
+    path("dashboard/rental-service/save-location/", rental_views.farmer_rental_save_location, name="farmer_rental_save_location"),
+    path("dashboard/rental-service/book/<int:equipment_id>/", rental_views.farmer_book_equipment, name="farmer_book_equipment"),
+    path("dashboard/rental-service/bookings/", rental_views.farmer_rental_bookings, name="farmer_rental_bookings"),
+    path("dashboard/rental-service/bookings/<int:booking_id>/cancel/", rental_views.farmer_cancel_booking, name="farmer_cancel_booking"),
+    path("dashboard/rental-service/bookings/<int:booking_id>/review/", rental_views.farmer_submit_review, name="farmer_submit_review"),
     path("profile/", views.farmer_profile, name="farmer_profile"),
     path("success/", views.registration_success, name="registration_success"),
     path("schemes/", views.schemes_list, name="schemes_list"),
 
-    # Renter Navigation Placeholder (Future Development)
-    path("renter/register/", views.renter_auth_placeholder, {"mode": "register"}, name="renter_register"),
-    path("renter/login/", views.renter_auth_placeholder, {"mode": "login"}, name="renter_login"),
+    # Renter routes are now mounted via the dedicated `rentals` app under /renter/
 
     # Location & Geocoding APIs (Instamart Map Support)
     path("api/reverse-geocode/", views.api_reverse_geocode, name="api_reverse_geocode"),

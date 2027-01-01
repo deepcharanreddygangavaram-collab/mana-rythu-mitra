@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {{ tr.rent_search_title }}</title>
+    {% if not farmer.has_location %}
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    {% endif %}
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed; color: #1f2937; padding: 18px 14px; min-height: 100vh;
+        }
+        .container { width: 100%; max-width: 780px; margin: 0 auto; }
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 14px; padding: 12px 16px; margin-bottom: 16px;
+        }
+        .top-bar a { color: #24733b; text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+        .card {
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 18px;
+            padding: 22px 18px; margin-bottom: 16px;
+            box-shadow: 0 6px 20px rgba(36, 115, 59, 0.06);
+        }
+        h1 { color: #1e6332; font-size: 1.4rem; margin-bottom: 4px; }
+        .subtitle { color: #4b5563; font-size: 0.9rem; margin-bottom: 12px; line-height: 1.45; }
+        .loc-pill {
+            background: #eaf5eb; border: 1px solid #c9e4cd; color: #1e6332;
+            padding: 8px 12px; border-radius: 10px; font-size: 0.86rem; margin-bottom: 10px;
+        }
+        .privacy-note { font-size: 0.78rem; color: #64748b; margin-bottom: 10px; }
+        .notice-banner {
+            background: #ecfdf5; border: 1px solid #86efac; color: #166534;
+            padding: 10px 14px; border-radius: 10px; font-size: 0.88rem; margin-bottom: 14px;
+        }
+        .error-banner {
+            background: #fee2e2; border: 1px solid #f87171; color: #b91c1c;
+            padding: 10px 14px; border-radius: 10px; font-size: 0.88rem; margin-bottom: 14px;
+        }
+        .form-group { margin-top: 12px; }
+        label { display: block; font-size: 0.9rem; font-weight: 600; color: #374151; margin-bottom: 5px; }
+        input[type="number"], input[type="date"], select {
+            width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1;
+            border-radius: 9px; font-size: 0.96rem; background: #ffffff;
+        }
+        .hint { font-size: 0.78rem; color: #64748b; margin-top: 4px; }
+        .grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 500px) { .grid-two { grid-template-columns: 1fr; gap: 0; } }
+        .btn-primary {
+            width: 100%; margin-top: 18px; background: #24733b; color: #ffffff; border: none;
+            border-radius: 10px; padding: 14px; font-size: 1.02rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(36, 115, 59, 0.22);
+        }
+        .btn-primary:hover { background: #1b5e2f; }
+        .btn-loc {
+            background: #24733b; color: #ffffff; border: none; padding: 9px 14px;
+            border-radius: 8px; font-size: 0.86rem; font-weight: 700; cursor: pointer; margin-bottom: 10px;
+        }
+        #farm-pin-map { width: 100%; height: 260px; border-radius: 12px; border: 1px solid #c9e4cd; margin-bottom: 10px; }
+        .policy-banner {
+            background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+            padding: 10px 12px; border-radius: 10px; font-size: 0.82rem; margin-top: 12px; line-height: 1.4;
+        }
+        .results-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+            margin-bottom: 12px;
+        }
+        .results-header h2 { color: #1e6332; font-size: 1.2rem; }
+        .results-count { background: #eaf5eb; color: #1e6332; padding: 4px 10px; border-radius: 12px; font-size: 0.82rem; font-weight: 700; }
+        .result-card {
+            background: #ffffff; border: 1.5px solid #ddecde; border-radius: 16px;
+            padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(36, 115, 59, 0.05);
+        }
+        .result-top { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+        .equip-photo {
+            width: 112px; height: 92px; border-radius: 10px; object-fit: cover;
+            border: 1px solid #ddecde; background: #eaf5eb; flex-shrink: 0;
+        }
+        .equip-placeholder {
+            width: 112px; height: 92px; border-radius: 10px; background: #eaf5eb;
+            display: flex; align-items: center; justify-content: center; font-size: 2.1rem; flex-shrink: 0;
+        }
+        .result-info { flex: 1; min-width: 210px; }
+        .result-title { font-size: 1.12rem; font-weight: 700; color: #1e6332; margin-bottom: 3px; }
+        .avail-badge {
+            display: inline-block; background: #dcfce7; color: #166534;
+            padding: 2px 9px; border-radius: 12px; font-size: 0.74rem; font-weight: 700; margin-left: 6px;
+        }
+        .result-meta { font-size: 0.86rem; color: #4b5563; line-height: 1.5; }
+        .breakdown-box {
+            margin-top: 12px; background: #f8fcf8; border: 1px solid #ddecde;
+            border-radius: 12px; padding: 12px 14px;
+        }
+        .breakdown-title { font-size: 0.88rem; font-weight: 700; color: #1e6332; margin-bottom: 8px; }
+        .b-row {
+            display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+            font-size: 0.86rem; padding: 4px 0; border-bottom: 1px dashed #e2e8f0;
+        }
+        .b-row:last-child { border-bottom: none; }
+        .b-sub { font-size: 0.76rem; color: #64748b; display: block; }
+        .b-total {
+            margin-top: 6px; padding-top: 8px; border-top: 2px solid #c9e4cd;
+            font-size: 1.05rem; font-weight: 700; color: #1e6332;
+        }
+        .min-pill {
+            display: inline-block; background: #fef3c7; color: #92400e;
+            font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 8px; margin-left: 4px;
+        }
+        .btn-request-disabled {
+            width: 100%; margin-top: 12px; padding: 12px; border-radius: 10px;
+            border: 1.5px dashed #94a3b8; background: #f1f5f9; color: #475569;
+            font-size: 0.94rem; font-weight: 700; cursor: not-allowed;
+        }
+        .booking-soon-hint { font-size: 0.78rem; color: #64748b; text-align: center; margin-top: 4px; }
+        .empty-card {
+            background: #ffffff; border: 1.5px dashed #c9e4cd; border-radius: 16px;
+            padding: 32px 18px; text-align: center;
+        }
+        .empty-card h3 { color: #1e6332; margin-bottom: 6px; }
+        .empty-card p { color: #4b5563; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <a href="{% url 'farmer_dashboard' %}">{{ tr.rental_back_dash }}</a>
+            <div style="display:flex;gap:12px;align-items:center;">
+                <a href="{% url 'farmer_rental_bookings' %}">📋 {{ tr.book_link_my_bookings }}</a>
+                <a href="{% url 'select_language' %}?lang={{ active_language|urlencode }}">{{ tr.change_language }}</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h1>🚜 {{ tr.rent_search_title }}</h1>
+            <p class="subtitle">{{ tr.rent_search_subtitle }}</p>
+
+            {% if notice %}
+                <div class="notice-banner">{{ notice }}</div>
+            {% endif %}
+            {% if error %}
+                <div class="error-banner">⚠️ {{ error }}</div>
+            {% endif %}
+
+            {% if not farmer.has_location %}
+                <h2 style="color:#1e6332;font-size:1.1rem;margin-bottom:6px;">📍 {{ tr.rent_search_loc_required_title }}</h2>
+                <p class="subtitle">{{ tr.rent_search_loc_required_desc }}</p>
+
+                <button type="button" class="btn-loc" id="btn-detect-farm">🎯 {{ tr.reg_btn_enable_loc }}</button>
+                <div id="farm-pin-map"></div>
+                <p class="hint" id="pin-status">{{ tr.reg_drag_hint }}</p>
+
+                <form method="POST" action="{% url 'farmer_rental_save_location' %}">
+                    {% csrf_token %}
+                    <input type="hidden" id="farm-lat" name="latitude" value="16.306700">
+                    <input type="hidden" id="farm-lon" name="longitude" value="80.436500">
+                    <button type="submit" class="btn-primary">✅ {{ tr.rent_search_btn_save_loc }}</button>
+                </form>
+            {% else %}
+                <div class="loc-pill">📍 {{ tr.rent_search_loc_saved_label }} <strong>{{ farmer.general_location }}</strong></div>
+                <p class="privacy-note">🔒 {{ tr.rent_search_loc_privacy }}</p>
+
+                <form method="GET" action="{% url 'farmer_rental_service' %}">
+                    <div class="form-group">
+                        <label for="category">{{ tr.equip_lbl_category }} *</label>
+                        <select id="category" name="category" required>
+                            <option value="">{{ tr.equip_opt_category }}</option>
+                            {% for code, label in categories %}
+                                <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    {% if crop_options %}
+                        <div class="form-group">
+                            <label for="crop_id">{{ tr.rent_search_crop_prefill }}</label>
+                            <select id="crop_id" name="crop_id" onchange="applyCropAcres(this)">
+                                <option value="">{{ tr.rent_search_crop_opt }}</option>
+                                {% for c in crop_options %}
+                                    <option value="{{ c.id }}" data-acres="{{ c.acres }}" {% if selected_crop_id == c.id|stringformat:'s' %}selected{% endif %}>
+                                        {{ c.crop_name }} ({{ c.original_area }} {{ c.original_unit }} → {{ c.acres }} acres)
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endif %}
+
+                    <div class="form-group">
+                        <label for="acres">{{ tr.rent_search_lbl_acres }} *</label>
+                        <input id="acres" type="number" name="acres" step="0.01" min="0.01" max="1000" value="{{ acres_raw|default:'' }}" placeholder="{{ tr.rent_search_ph_acres }}" required>
+                        <p class="hint">{{ tr.rent_search_hectare_note }}</p>
+                    </div>
+
+                    <div class="grid-two">
+                        <div class="form-group">
+                            <label for="date">{{ tr.rent_search_lbl_date }} *</label>
+                            <input id="date" type="date" name="date" min="{{ today_iso }}" value="{{ date_str }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="slot">{{ tr.rent_search_lbl_slot }} *</label>
+                            <select id="slot" name="slot" required>
+                                {% for code, label in slot_choices %}
+                                    <option value="{{ code }}" {% if selected_slot == code %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">🔍 {{ tr.rent_search_btn }}</button>
+                </form>
+
+                <div class="policy-banner">ℹ️ {{ tr.rent_search_travel_policy }}</div>
+            {% endif %}
+        </div>
+
+        {% if farmer.has_location and search_submitted and not error %}
+            <div class="results-header">
+                <div>
+                    <h2>{{ tr.rent_search_results_heading }}</h2>
+                    <p class="hint">{{ tr.rent_search_sorted_note }}</p>
+                </div>
+                <span class="results-count">{{ results_count_text }}</span>
+            </div>
+
+            {% if results %}
+                {% for item in results %}
+                    <div class="result-card">
+                        <div class="result-top">
+                            {% if item.equipment.photo %}
+                                <img src="{{ item.equipment.photo.url }}" alt="{{ item.equipment.name }}" class="equip-photo">
+                            {% else %}
+                                <div class="equip-placeholder">🚜</div>
+                            {% endif %}
+                            <div class="result-info">
+                                <div class="result-title">
+                                    {{ item.equipment.name }}
+                                    <span class="avail-badge">✓ {{ tr.rent_search_badge_avail }}</span>
+                                </div>
+                                <div class="result-meta">
+                                    {{ item.category_label }}{% if item.equipment.horsepower %} • {{ item.equipment.horsepower }} HP{% endif %}<br>
+                                    {{ tr.rent_search_owner }}: <strong>{{ item.owner_name }}</strong><br>
+                                    📍 {{ item.owner_location }}<br>
+                                    📏 {{ tr.rent_search_distance }}: <strong>{{ item.quote.one_way_distance_km }} km</strong> ({{ tr.rent_search_one_way }}) • <strong>{{ item.quote.round_trip_distance_km }} km</strong> ({{ tr.rent_search_round_trip }})<br>
+                                    💰 ₹{{ item.quote.rental_rate }} / {% if item.quote.price_unit == 'per_hour' %}{{ tr.equip_unit_per_hour }}{% else %}{{ tr.equip_unit_per_acre }}{% endif %}
+                                    {% if item.quote.estimated_hours %} • {{ tr.rent_search_est_hours }}: {{ item.quote.estimated_hours }} {{ tr.rent_search_hours_unit }}{% endif %}<br>
+                                    {% if item.avg_rating %}
+                                        ⭐ <strong>{{ item.avg_rating }}/5</strong> ({{ item.review_count_text }})
+                                    {% else %}
+                                        ⭐ {{ tr.rev_no_reviews }}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if item.recent_reviews %}
+                            <div class="breakdown-box" style="background:#fffbeb;border-color:#fde68a;">
+                                <div class="breakdown-title" style="color:#92400e;">⭐ {{ tr.rev_reviews_heading }}</div>
+                                {% for rev in item.recent_reviews %}
+                                    <div style="font-size:0.83rem;color:#78350f;padding:4px 0;border-bottom:1px dashed #fde68a;">
+                                        <strong>{{ rev.farmer.name }}</strong> • {{ rev.rating }}/5{% if rev.feedback %} — {{ rev.feedback }}{% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="breakdown-box">
+                            <div class="breakdown-title">🧾 {{ tr.rent_search_breakdown }}</div>
+                            <div class="b-row">
+                                <span>{{ tr.rent_search_base_cost }}</span>
+                                <strong>₹{{ item.quote.base_cost }}</strong>
+                            </div>
+                            <div class="b-row">
+                                <span>
+                                    {{ tr.rent_search_travel_cost }}
+                                    <span class="b-sub">{{ item.travel_detail }}</span>
+                                </span>
+                                <strong>₹{{ item.quote.travel_cost }}</strong>
+                            </div>
+                            <div class="b-row">
+                                <span>{{ tr.rent_search_operator_cost }}</span>
+                                <strong>{% if item.quote.operator_included %}{{ tr.rent_search_included }} (₹0.00){% else %}₹{{ item.quote.operator_cost }}{% endif %}</strong>
+                            </div>
+                            <div class="b-row">
+                                <span>{{ tr.rent_search_fuel_cost }}</span>
+                                <strong>{% if item.quote.fuel_included %}{{ tr.rent_search_included }} (₹0.00){% else %}₹{{ item.quote.fuel_cost }}{% endif %}</strong>
+                            </div>
+                            <div class="b-row">
+                                <span>
+                                    {{ tr.rent_search_min_charge }}
+                                    {% if item.quote.minimum_charge_applied %}
+                                        <span class="min-pill">{{ tr.rent_search_min_applied }}</span>
+                                    {% endif %}
+                                </span>
+                                <strong>₹{{ item.quote.minimum_charge }}</strong>
+                            </div>
+                            <div class="b-row b-total">
+                                <span>{{ tr.rent_search_total }}</span>
+                                <span>₹{{ item.quote.final_total }}</span>
+                            </div>
+                        </div>
+
+                        <form method="POST" action="{% url 'farmer_book_equipment' item.equipment.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="acres" value="{{ acres_raw }}">
+                            <input type="hidden" name="date" value="{{ date_str }}">
+                            <input type="hidden" name="slot" value="{{ selected_slot }}">
+                            <button type="submit" class="btn-primary">📋 {{ tr.rent_search_btn_request }}</button>
+                        </form>
+                        <p class="booking-soon-hint">{{ tr.book_direct_pay_note }}</p>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-card">
+                    <h3>{{ tr.rent_search_empty_title }}</h3>
+                    <p>{{ tr.rent_search_empty_desc }}</p>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <script>
+        function applyCropAcres(selectEl) {
+            const opt = selectEl.options[selectEl.selectedIndex];
+            const acresVal = opt.getAttribute('data-acres');
+            if (acresVal) {
+                document.getElementById('acres').value = acresVal;
+            }
+        }
+    </script>
+
+    {% if not farmer.has_location %}
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script>
+            const defaultLat = 16.3067, defaultLon = 80.4365;
+            const farmMap = L.map('farm-pin-map').setView([defaultLat, defaultLon], 8);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(farmMap);
+            const pin = L.marker([defaultLat, defaultLon], { draggable: true }).addTo(farmMap);
+
+            function setCoords(lat, lon) {
+                document.getElementById('farm-lat').value = Number(lat).toFixed(6);
+                document.getElementById('farm-lon').value = Number(lon).toFixed(6);
+                document.getElementById('pin-status').textContent = `${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}`;
+            }
+            pin.on('dragend', () => { const p = pin.getLatLng(); setCoords(p.lat, p.lng); });
+            farmMap.on('click', (e) => { pin.setLatLng(e.latlng); setCoords(e.latlng.lat, e.latlng.lng); });
+
+            document.getElementById('btn-detect-farm').addEventListener('click', () => {
+                if (!navigator.geolocation) return;
+                if (!window.confirm("{{ tr.reg_loc_confirm_prompt|escapejs }}")) return;
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        farmMap.flyTo([pos.coords.latitude, pos.coords.longitude], 15);
+                        pin.setLatLng([pos.coords.latitude, pos.coords.longitude]);
+                        setCoords(pos.coords.latitude, pos.coords.longitude);
+                    },
+                    () => {},
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            });
+        </script>
+    {% endif %}
+</body>
+</html>

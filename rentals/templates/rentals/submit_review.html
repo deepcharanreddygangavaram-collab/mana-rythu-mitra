@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {{ tr.rev_title }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed; color: #1f2937; padding: 18px 14px; min-height: 100vh;
+        }
+        .card {
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 18px;
+            width: 100%; max-width: 520px; margin: 0 auto; padding: 24px 20px;
+            box-shadow: 0 8px 26px rgba(36, 115, 59, 0.08);
+        }
+        .back-link { display: inline-block; color: #24733b; font-weight: 700; text-decoration: none; font-size: 0.9rem; margin-bottom: 12px; }
+        h1 { color: #1e6332; font-size: 1.38rem; margin-bottom: 4px; }
+        .sub { color: #4b5563; font-size: 0.9rem; margin-bottom: 14px; line-height: 1.45; }
+        .summary {
+            background: #f8fcf8; border: 1px solid #c9e4cd; border-radius: 12px;
+            padding: 12px 14px; font-size: 0.9rem; color: #1f2937; margin-bottom: 16px; line-height: 1.5;
+        }
+        .error-banner {
+            background: #fee2e2; border: 1px solid #f87171; color: #b91c1c;
+            padding: 10px 14px; border-radius: 10px; font-size: 0.88rem; margin-bottom: 14px;
+        }
+        label { display: block; font-size: 0.92rem; font-weight: 600; color: #374151; margin: 12px 0 6px; }
+        select, textarea {
+            width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1;
+            border-radius: 9px; font-size: 0.96rem; background: #fff; font-family: inherit;
+        }
+        textarea { min-height: 110px; resize: vertical; }
+        .btn-submit {
+            width: 100%; margin-top: 18px; background: #24733b; color: #ffffff; border: none;
+            border-radius: 10px; padding: 14px; font-size: 1.02rem; font-weight: 700; cursor: pointer;
+        }
+        .btn-submit:hover { background: #1b5e2f; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <a href="{% url 'farmer_rental_bookings' %}" class="back-link">← {{ tr.book_farmer_title }}</a>
+        <h1>⭐ {{ tr.rev_title }}</h1>
+        <p class="sub">{{ tr.rev_subtitle }}</p>
+
+        <div class="summary">
+            <strong>{{ booking.equipment.name }}</strong><br>
+            {{ tr.book_lbl_owner }}: {{ booking.equipment.renter.name }}<br>
+            📅 {{ booking.date }} • {{ tr.book_lbl_booking_id }} #{{ booking.id }}
+        </div>
+
+        {% if error %}
+            <div class="error-banner">⚠️ {{ error }}</div>
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <label for="rating">{{ tr.rev_lbl_rating }} *</label>
+            <select id="rating" name="rating" required>
+                <option value="">--</option>
+                <option value="5" {% if form_rating == '5' %}selected{% endif %}>⭐⭐⭐⭐⭐ (5)</option>
+                <option value="4" {% if form_rating == '4' %}selected{% endif %}>⭐⭐⭐⭐ (4)</option>
+                <option value="3" {% if form_rating == '3' %}selected{% endif %}>⭐⭐⭐ (3)</option>
+                <option value="2" {% if form_rating == '2' %}selected{% endif %}>⭐⭐ (2)</option>
+                <option value="1" {% if form_rating == '1' %}selected{% endif %}>⭐ (1)</option>
+            </select>
+
+            <label for="feedback">{{ tr.rev_lbl_feedback }}</label>
+            <textarea id="feedback" name="feedback" maxlength="1000" placeholder="{{ tr.rev_ph_feedback }}">{{ form_feedback }}</textarea>
+
+            <button type="submit" class="btn-submit">⭐ {{ tr.rev_btn_submit }}</button>
+        </form>
+    </div>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {{ tr.renter_dash_badge }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed; color: #1f2937; padding: 18px 14px; min-height: 100vh;
+        }
+        .container { width: 100%; max-width: 720px; margin: 0 auto; }
+        .top-bar {
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 14px;
+            padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between;
+            align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .top-brand { color: #24733b; font-weight: 700; font-size: 1rem; }
+        .top-actions { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; }
+        .top-actions a { color: #24733b; text-decoration: none; font-weight: 600; }
+        .btn-logout {
+            background: #fee2e2; color: #b91c1c !important; border: 1px solid #fca5a5;
+            padding: 5px 10px; border-radius: 8px; font-weight: 700 !important;
+        }
+        .card {
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 18px;
+            padding: 22px 18px; margin-bottom: 16px;
+            box-shadow: 0 6px 20px rgba(36, 115, 59, 0.06);
+        }
+        .badge-role {
+            display: inline-block; background: #eaf5eb; color: #1e6332; border: 1px solid #c9e4cd;
+            padding: 4px 12px; border-radius: 16px; font-size: 0.8rem; font-weight: 700; margin-bottom: 8px;
+        }
+        h1 { color: #1e6332; font-size: 1.4rem; margin-bottom: 4px; }
+        .meta { color: #4b5563; font-size: 0.9rem; line-height: 1.5; }
+        .approval-pill {
+            display: inline-block; padding: 4px 12px; border-radius: 14px; font-size: 0.82rem; font-weight: 700; margin-top: 8px;
+        }
+        .approval-pending { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .approval-approved { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .approval-rejected { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .notice-box {
+            margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 0.86rem; line-height: 1.45;
+            background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+        }
+        .notice-box.rejected { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+            gap: 12px; margin-bottom: 16px;
+        }
+        .stat-card {
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 14px;
+            padding: 14px 12px; text-align: center;
+        }
+        .stat-val { font-size: 1.65rem; font-weight: 700; color: #24733b; }
+        .stat-lbl { font-size: 0.78rem; color: #4b5563; margin-top: 4px; font-weight: 600; }
+        .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 480px) { .actions-grid { grid-template-columns: 1fr; } }
+        .btn-action {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 14px 16px; border-radius: 12px; text-decoration: none;
+            font-weight: 700; font-size: 0.98rem; text-align: center;
+        }
+        .btn-primary { background: #24733b; color: #ffffff; }
+        .btn-secondary { background: #eaf5eb; color: #1e6332; border: 1.5px solid #c9e4cd; }
+        .soon-note { font-size: 0.84rem; color: #64748b; text-align: center; margin-top: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <div class="top-brand">🚜 {{ tr.brand_title }}</div>
+            <div class="top-actions">
+                <a href="{% url 'select_language' %}?lang={{ active_language|urlencode }}">{{ tr.change_language }}</a>
+                <a href="{% url 'renter_logout' %}" class="btn-logout">{{ tr.logout_btn }}</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <span class="badge-role">{{ tr.renter_dash_badge }}</span>
+            <h1>{{ tr.renter_dash_welcome }}, {{ renter.name }}</h1>
+            <p class="meta">
+                📍 {{ renter.general_location }}<br>
+                📏 {{ tr.renter_lbl_radius }}: <strong>{{ renter.service_radius_km }} km</strong>
+            </p>
+            <div>
+                {% if renter.approval_status == 'approved' %}
+                    <span class="approval-pill approval-approved">✅ {{ tr.renter_status_approved }}</span>
+                {% elif renter.approval_status == 'rejected' %}
+                    <span class="approval-pill approval-rejected">❌ {{ tr.renter_status_rejected }}</span>
+                {% else %}
+                    <span class="approval-pill approval-pending">⏳ {{ tr.renter_status_pending }}</span>
+                {% endif %}
+            </div>
+            {% if renter.approval_status == 'pending' %}
+                <div class="notice-box">{{ tr.renter_err_pending_notice }}</div>
+            {% elif renter.approval_status == 'rejected' %}
+                <div class="notice-box rejected">{{ tr.renter_err_rejected_notice }}</div>
+            {% endif %}
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-val">{{ total_equipment }}</div>
+                <div class="stat-lbl">{{ tr.renter_stat_total_equip }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val">{{ active_equipment }}</div>
+                <div class="stat-lbl">{{ tr.renter_stat_active_equip }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val">{{ pending_bookings }}</div>
+                <div class="stat-lbl">{{ tr.renter_stat_pending_req }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val">{{ accepted_bookings }}</div>
+                <div class="stat-lbl">{{ tr.renter_stat_accepted }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val">{{ completed_bookings }}</div>
+                <div class="stat-lbl">{{ tr.renter_stat_completed }}</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="actions-grid">
+                <a href="{% url 'renter_bookings' %}" class="btn-action btn-primary">📋 {{ tr.book_btn_manage_bookings }} ({{ pending_bookings }})</a>
+                <a href="{% url 'renter_equipment_list' %}" class="btn-action btn-secondary">🚜 {{ tr.renter_btn_manage_equip }}</a>
+                <a href="{% url 'renter_equipment_add' %}" class="btn-action btn-secondary" style="grid-column:1 / -1;">➕ {{ tr.renter_btn_add_equip }}</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

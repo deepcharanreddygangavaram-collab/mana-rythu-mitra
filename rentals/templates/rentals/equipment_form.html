@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ tr.brand_title }} - {% if is_edit %}{{ tr.equip_edit_title }}{% else %}{{ tr.equip_add_title }}{% endif %}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f7ed; color: #1f2937; padding: 18px 14px; min-height: 100vh;
+        }
+        .card {
+            background: #ffffff; border: 1px solid #ddecde; border-radius: 20px;
+            width: 100%; max-width: 580px; margin: 0 auto; padding: 24px 20px;
+            box-shadow: 0 8px 26px rgba(36, 115, 59, 0.08);
+        }
+        .back-link { display: inline-block; color: #24733b; font-weight: 700; text-decoration: none; font-size: 0.9rem; margin-bottom: 12px; }
+        h1 { color: #1e6332; font-size: 1.38rem; margin-bottom: 12px; }
+        .error-banner {
+            background: #fee2e2; border: 1px solid #f87171; color: #b91c1c;
+            padding: 10px 14px; border-radius: 10px; font-size: 0.88rem; margin-bottom: 14px;
+        }
+        .form-group { margin-top: 14px; }
+        label { display: block; font-size: 0.9rem; font-weight: 600; color: #374151; margin-bottom: 5px; }
+        input[type="text"], input[type="number"], input[type="file"], select {
+            width: 100%; padding: 11px 12px; border: 1.5px solid #cbd5e1;
+            border-radius: 9px; font-size: 0.96rem; background: #ffffff;
+        }
+        .grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 480px) { .grid-two { grid-template-columns: 1fr; gap: 0; } }
+        .check-row {
+            display: flex; align-items: center; gap: 10px; margin-top: 14px;
+            background: #f8fcf8; border: 1px solid #c9e4cd; padding: 10px 12px; border-radius: 10px;
+        }
+        .check-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #24733b; }
+        .check-row label { margin-bottom: 0; font-weight: 600; cursor: pointer; }
+        .current-photo { max-width: 160px; max-height: 120px; border-radius: 8px; border: 1px solid #ddecde; margin-top: 8px; display: block; }
+        .btn-save {
+            width: 100%; margin-top: 22px; background: #24733b; color: #ffffff; border: none;
+            border-radius: 10px; padding: 14px; font-size: 1.02rem; font-weight: 700; cursor: pointer;
+        }
+        .btn-save:hover { background: #1b5e2f; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <a href="{% url 'renter_equipment_list' %}" class="back-link">← {{ tr.equip_list_title }}</a>
+        <h1>{% if is_edit %}{{ tr.equip_edit_title }}{% else %}{{ tr.equip_add_title }}{% endif %}</h1>
+
+        {% if error %}
+            <div class="error-banner">⚠️ {{ error }}</div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="category">{{ tr.equip_lbl_category }} *</label>
+                <select id="category" name="category" required>
+                    <option value="">{{ tr.equip_opt_category }}</option>
+                    {% for code, label in categories %}
+                        <option value="{{ code }}" {% if form_data.category == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="grid-two">
+                <div class="form-group">
+                    <label for="name">{{ tr.equip_lbl_name }} *</label>
+                    <input id="name" type="text" name="name" maxlength="150" value="{{ form_data.name|default:'' }}" placeholder="{{ tr.equip_ph_name }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="horsepower">{{ tr.equip_lbl_hp }}</label>
+                    <input id="horsepower" type="number" name="horsepower" min="1" step="1" value="{{ form_data.horsepower|default:'' }}" placeholder="{{ tr.equip_ph_hp }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="photo">{{ tr.equip_lbl_photo }}</label>
+                <input id="photo" type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                {% if is_edit and equipment.photo %}
+                    <img src="{{ equipment.photo.url }}" alt="{{ equipment.name }}" class="current-photo">
+                {% endif %}
+            </div>
+
+            <div class="grid-two">
+                <div class="form-group">
+                    <label for="price_unit">{{ tr.equip_lbl_price_unit }} *</label>
+                    <select id="price_unit" name="price_unit" onchange="toggleConditionalFields()">
+                        <option value="per_acre" {% if form_data.price_unit == 'per_acre' or not form_data.price_unit %}selected{% endif %}>{{ tr.equip_unit_per_acre }}</option>
+                        <option value="per_hour" {% if form_data.price_unit == 'per_hour' %}selected{% endif %}>{{ tr.equip_unit_per_hour }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="rental_rate">{{ tr.equip_lbl_rate }} *</label>
+                    <input id="rental_rate" type="number" name="rental_rate" step="0.01" min="0.01" value="{{ form_data.rental_rate|default:'' }}" required>
+                </div>
+            </div>
+
+            <div class="form-group" id="hours-per-acre-wrap">
+                <label for="hours_per_acre">{{ tr.equip_lbl_hours_per_acre }}</label>
+                <input id="hours_per_acre" type="number" name="hours_per_acre" step="0.01" min="0.01" value="{{ form_data.hours_per_acre|default:'' }}" placeholder="{{ tr.equip_ph_hours_per_acre }}">
+            </div>
+
+            <div class="grid-two">
+                <div class="form-group">
+                    <label for="minimum_charge">{{ tr.equip_lbl_min_charge }}</label>
+                    <input id="minimum_charge" type="number" name="minimum_charge" step="0.01" min="0" value="{{ form_data.minimum_charge|default:'0.00' }}">
+                </div>
+                <div class="form-group">
+                    <label for="free_travel_km">{{ tr.equip_lbl_free_km }}</label>
+                    <input id="free_travel_km" type="number" name="free_travel_km" step="0.01" min="0" value="{{ form_data.free_travel_km|default:'0.00' }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="additional_rate_per_km">{{ tr.equip_lbl_rate_per_km }}</label>
+                <input id="additional_rate_per_km" type="number" name="additional_rate_per_km" step="0.01" min="0" value="{{ form_data.additional_rate_per_km|default:'0.00' }}">
+            </div>
+
+            <div class="check-row">
+                <input type="checkbox" id="operator_included" name="operator_included" {% if form_data.operator_included %}checked{% endif %} onchange="toggleConditionalFields()">
+                <label for="operator_included">{{ tr.equip_lbl_operator_inc }}</label>
+            </div>
+            <div class="form-group" id="operator-charge-wrap">
+                <label for="operator_charge_per_job">{{ tr.equip_lbl_operator_charge }}</label>
+                <input id="operator_charge_per_job" type="number" name="operator_charge_per_job" step="0.01" min="0" value="{{ form_data.operator_charge_per_job|default:'0.00' }}">
+            </div>
+
+            <div class="check-row">
+                <input type="checkbox" id="fuel_included" name="fuel_included" {% if form_data.fuel_included %}checked{% endif %} onchange="toggleConditionalFields()">
+                <label for="fuel_included">{{ tr.equip_lbl_fuel_inc }}</label>
+            </div>
+            <div class="form-group" id="fuel-charge-wrap">
+                <label for="fuel_charge_per_acre">{{ tr.equip_lbl_fuel_charge }}</label>
+                <input id="fuel_charge_per_acre" type="number" name="fuel_charge_per_acre" step="0.01" min="0" value="{{ form_data.fuel_charge_per_acre|default:'0.00' }}">
+            </div>
+
+            <div class="check-row">
+                <input type="checkbox" id="is_active" name="is_active" {% if form_data.is_active %}checked{% endif %}>
+                <label for="is_active">{{ tr.equip_lbl_active }}</label>
+            </div>
+
+            <button type="submit" class="btn-save">{{ tr.equip_btn_save }}</button>
+        </form>
+    </div>
+
+    <script>
+        function toggleConditionalFields() {
+            const unit = document.getElementById('price_unit').value;
+            document.getElementById('hours-per-acre-wrap').style.display = (unit === 'per_hour') ? 'block' : 'none';
+            const opInc = document.getElementById('operator_included').checked;
+            document.getElementById('operator-charge-wrap').style.display = opInc ? 'none' : 'block';
+            const fuelInc = document.getElementById('fuel_included').checked;
+            document.getElementById('fuel-charge-wrap').style.display = fuelInc ? 'none' : 'block';
+        }
+        toggleConditionalFields();
+    </script>
+</body>
+</html>
